@@ -67,6 +67,7 @@ var ttl=0.
 var turnover=false
 var gain=0.
 var contact
+var engage=preload("res://engagement.gd").new()
 var routes=[]
 var nodes=[]
 var blocked={}
@@ -211,6 +212,7 @@ func set_play(redial=false):
  state="set"
  result=""
  blocked.clear()
+ engage.reset()
  spent.clear()
  ttl=0
  clock=0.
@@ -341,6 +343,7 @@ func start_return(index,reason):
  play=0
  committed=true
  blocked.clear()
+ engage.reset()
  assignments.clear()
  spent.clear()
  stripe.hide()
@@ -590,7 +593,7 @@ func guard(i):
  if held!=qb or committed or rush:
   if held==qb and rush and not committed:
    # Allow the center an eligible release before a normal rush.
-   var delay=(.27 if call==3 else 1.06)+.22*(1.-p.rating("Awareness"))
+   var delay=(.22 if call==3 else .89)+.22*(1.-p.rating("Awareness"))
    if r.act=="Hand Off":delay=minf(delay,.54)
    if elapsed<delay:return toward(point(1.32 if j==4 else 2.,0. if j==4 else 1.75*flank)-p.position)
   var dist=r.position.distance_to(p.position)
@@ -656,7 +659,7 @@ func guard(i):
  if call!=3 and j==3 and r.act=="Hand Off" and held==qb:
   return toward(point(1.4,mark.position.z+signf(mark.position.z)*1.1)-p.position)
  var cushion=.24 if call==2 else .87
- var anticipate=.29 if i==5 and elapsed<1.35 else .065+.075*p.rating("Coverage")
+ var anticipate=.09+.15*p.rating("Coverage")
  return toward((mark.position+mark.v*anticipate+Vector3.RIGHT*dir*cushion-p.position)*1.9)
 
 func input_axis():
@@ -842,7 +845,7 @@ func command(p,def):
     p.cooldown=.45
     action=0
    return
-  if action==KEY_F:p.start("Wrap Tackle",1.48)
+  if action==KEY_F and state=="live":engage.start(p)
   if action==KEY_E:p.start("Diving Tackle")
  elif held==control and pass_to<0 and state=="live" and p.act not in ["Get Up","Goal Line Reach","Hurdle"]:
   if action==KEY_Q:
@@ -865,7 +868,7 @@ func plan_lanes():
  var focus=players[pass_to] if state=="air" else players[held]
  var ahead=landing if state=="air" else focus.position+focus.v*.21
  for i in D:
-  if not blocked.has(i) and players[i].act!="Get Up" and players[i].cooldown<=1.:rush_rank.append(i)
+  if not blocked.has(i) and players[i].act!="Get Up" and not engage.beaten.has(i) and not (players[i].act=="Diving Tackle" and players[i].age>=.61):rush_rank.append(i)
  rush_rank.sort_custom(func(a,b):return (players[a].position+players[a].v*.12).distance_squared_to(ahead)<(players[b].position+players[b].v*.12).distance_squared_to(ahead))
  if state=="air":return
  for i in rush_rank:
@@ -884,6 +887,7 @@ func plan_lanes():
   if pick>=0:assignments[pick]=i
 
 func move_all(dt):
+ engage.before(self,dt)
  plan_lanes()
  for i in 10:
   var p=players[i]
@@ -904,7 +908,7 @@ func move_all(dt):
   else:
    axis=guard(i) if def else attack(i)
    if def:pace=.86+.11*p.rating("Defense")
-   if i==5 and def:pace*=1.12 if elapsed<1.35 else .94
+   if def and state=="air":pace*=1.+.055*p.rating("Awareness")
    if i==9 and not def and elapsed<.7:pace=1.14
   if def and not human and not blocked.has(i):
    if state=="air" and play!=3 and p.position.distance_to(landing)<2.12:
@@ -915,9 +919,8 @@ func move_all(dt):
    var runner=players[held]
    var gap=runner.position-p.position
    var cos_angle=p.face.dot(gap.normalized())
-   if gap.length()<1.12 and cos_angle>.62:
-    p.start("Wrap Tackle",1.48)
-    p.cooldown=.63
+   if engage.approach(p,runner):
+    engage.start(p)
    elif gap.length()<1.62 and cos_angle>.84 and (runner.v-p.v).dot(gap.normalized())>.55 and p.rating("Diving")>.59:
     p.start("Diving Tackle")
     p.cooldown=.94
@@ -944,10 +947,26 @@ func move_all(dt):
    focus=Vector3.RIGHT*dir
   if i==qb and pass_to>=0 and state=="live":focus=toward(players[pass_to].position-p.position)
   if p.act=="Spin Move" and i==8 and p.energy>.3:pace=1.08+.23*smoothstep(.18,.44,p.age)
+  if def and p.act=="Diving Tackle" and p.age>=.61 and not engage.beaten.has(i):
+   engage.beaten[i]=maxf(.24,p.length-p.age)
+  if engage.reaching.has(i):
+   var runner=players[held]
+   var to=runner.position-p.position
+   var lead=to+runner.v*.072
+   if engage.reaching[i]<.14:
+    focus=to.normalized()
+    if p.face.dot(focus)>.25:
+     axis=lead.normalized()
+     run=true
+     p.plant=maxf(p.plant,.62*smoothstep(.02,.11,engage.reaching[i]))
+   else:axis=p.v.normalized()*.37
+  elif engage.beaten.has(i) and p.act=="":
+   axis=p.v.normalized()*.31
   p.advance_motion(dt,axis,run,focus,i==held and state!="air",def,pace)
   if i!=held:
    p.position.z=clampf(p.position.z,-Grid.W+.35,Grid.W-.35)
    p.position.x=clampf(p.position.x,-Grid.BACK+.45,Grid.BACK-.45)
+ engage.overlay(self,dt)
  action_left-=dt
  if action_left<=0:action=0
 
@@ -957,7 +976,7 @@ func collisions():
   if held==qb and not committed and play!=3 and (i!=O[4] or elapsed>protection_time()):continue
   var b=players[i]
   for j in D:
-   if blocked.has(j) or spent.has(j):continue
+   if blocked.has(j) or spent.has(j) or engage.reaching.has(j) or engage.beaten.has(j):continue
    if spent.has(Vector2i(mini(i,j),maxi(i,j))):continue
    var p=players[j]
    if p.act in ["Diving Tackle","Get Up","Wrap Tackle","Interception","Pass Swat"]:continue
@@ -965,7 +984,7 @@ func collisions():
    if b.face.dot(contact_axis)<-.12 or (b.v-p.v).dot(contact_axis)<-1.2:continue
    if returning and j==D[0] and (p.position.x-players[held].position.x)*dir>6.:continue
    if held!=qb and assignments.has(i) and assignments[i]!=j:continue
-   if b.position.distance_to(p.position)>(.89 if i==6 else .78):continue
+   if b.position.distance_to(p.position)>(.65+.065*b.rig.scale.x):continue
    # Carry a fraction of the net drive into a shared contact, without teleporting either root.
    var axis=(p.position-b.position).normalized()
    var shove=clampf((b.v+p.v).dot(axis)*.21+.62*(b.rating("Power")-p.rating("Power")),-1.22,1.22)
@@ -994,7 +1013,7 @@ func collisions():
    action=0
    note("Shed block",.45)
  for i in blocked.keys():
-  if blocked.has(i) and (elapsed>=spent[i] or players[i].position.distance_to(players[blocked[i]].position)>1.18):
+  if blocked.has(i) and (elapsed>=spent[i] or players[i].position.distance_to(players[blocked[i]].position)>.87):
    var partner=blocked[i]
    spent[i]=elapsed+.49
    spent[partner]=elapsed+.49
@@ -1006,6 +1025,12 @@ func collisions():
  for i in blocked:
   var actor=players[i]
   var other=players[blocked[i]]
+  if i in O:
+   var n=(other.position-actor.position).normalized()
+   var drive=clampf((actor.rating("Power")-other.rating("Power"))*1.2+.25*actor.face.dot(n),-.85,.85)
+   var lateral=n.cross(Vector3.UP)*.31*signf(other.face.cross(n).y)*other.rating("Block Shedding")
+   actor.v=n*drive+lateral*.32
+   other.v=n*drive+lateral
   var brace=smoothstep(.02,.15,actor.age)*(.78+.36*actor.rating("Power"))
   actor.posture.pivot(actor.sk,"Chest",Vector3(-.29,.12 if i in O else -.12,0.)*brace)
   actor.posture.pivot(actor.sk,"Neck",Vector3(.085,0.,0.)*brace)
@@ -1027,16 +1052,27 @@ func collisions():
    return
   for i in D:
    var p=players[i]
-   if blocked.has(i) or p.act=="Get Up" or p.cooldown>1.:continue
+   if blocked.has(i) or p.act=="Get Up" or p.cooldown>1. or engage.beaten.has(i):continue
    var gap=r.position-p.position
    var dive=p.act=="Diving Tackle" and p.age<.61
-   var wrap=p.act=="Wrap Tackle"
+   var wrap=engage.reaching.has(i) and engage.reaching[i]<.185
    var square=p.face.dot(gap.normalized())
    var reach=.49+.16*p.rating("Tackling")
    if square<-.16:reach*=.78
    if catch_grace>0 and not (wrap or dive):continue
    if dive and square<.27:continue
-   if (dive or wrap) and p.face.dot(gap.normalized())>.18:reach=1.08+.17*p.rating("Diving") if dive else .84+.16*p.rating("Tackling")
+   if (dive or wrap) and square>.18:
+    reach=(.72+.14*p.rating("Diving") if dive else .606+.094*p.rating("Tackling"))
+    var closing=(p.v-r.v).dot(gap.normalized())
+    if gap.length()>reach and gap.length()<reach+.085 and closing<=0.:
+     engage.break_free(self,r,p,true)
+     continue
+   if wrap and absf(square)<=.28 and gap.length()<=.72:
+    engage.break_free(self,r,p,true)
+    continue
+   if not dive and (square<-.25 or (square<.35 and (p.v-r.v).dot(gap.normalized())<-.1)):
+    if gap.length()<.54:engage.break_free(self,r,p,true)
+    continue
    if not dive and not wrap:
     var closing=(p.v-r.v).dot(gap.normalized())
     if closing<-.8 and square<.32:reach*=.64
@@ -1057,7 +1093,7 @@ func collisions():
    # give the same athlete a larger chance to escape without a team bonus.
    if slip:
     var advantage=leverage-p.rating("Tackling")
-    var chance=clampf(.31+.52*advantage+.22*(1.-square)-.13*impact,.18,.79)
+    var chance=clampf(.28+.44*advantage+.18*(1.-square)-.14*impact-(.16 if planted else 0.),.18,.79)
     slip=rng.randf()<chance
    if train:
     # A square, planted defender can stop a power runner. A glancing hit
@@ -1073,12 +1109,13 @@ func collisions():
      spent.power_break=true
      r.start("Break Tackle",1.55)
     note(r.profile.ability if train or held==8 else "Missed tackle")
-    p.driven=-gap.normalized()*3.
-    p.cooldown=1.34+.34*(1.-p.rating("Recovery"))
-    p.start("Shed Block",1.1)
+    engage.break_free(self,r,p,false)
     continue
    contact=preload("res://contact.gd").new()
    contact.begin(r,p,dive)
+   engage.reset()
+   engage.last="wrap"
+   engage.serial+=1
    # View the wrap across the line of impact rather than along it.
    target_bias=clampf(-contact.normal.z*signf(contact.normal.x+.001)*.59,-.59,.59)
    sounds.cue("hit")
@@ -1094,8 +1131,8 @@ func collisions():
    if d2>=1.:continue
    var gap=sqrt(d2)
    var separation=.565
-   if blocked.get(i,-1)==j:separation=.99
-   elif a.act in ["Pass Block","Shed Block"] or b.act in ["Pass Block","Shed Block"]:separation=.78
+   if blocked.get(i,-1)==j:separation=.62
+   elif a.act in ["Pass Block","Shed Block"] or b.act in ["Pass Block","Shed Block"]:separation=.61
    if gap<separation and gap>.0001:
     var push=(diff/gap)*minf(.045,(separation-gap)*.5)
     a.position+=push
@@ -1154,7 +1191,8 @@ func _physics_process(dt):
   "dead":
    dead+=dt
    if contact:
-    contact.step(dt)
+    contact.step(dt*TEMPO[speed_index])
+    contact.recover(dt)
     var center=(contact.runner.position+contact.defender.position)*.5
     for bystander in players:
      if bystander in [contact.runner,contact.defender]:continue
@@ -1213,6 +1251,7 @@ func display_control():
 
 # Local playtest photography. Capture only this game's viewport.
 func photograph():
+ DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://../Verification"))
  await RenderingServer.frame_post_draw
  var frame=get_viewport().get_texture().get_image()
  frame.save_png(ProjectSettings.globalize_path("res://../Verification/field-%d.png"%Time.get_ticks_msec()))

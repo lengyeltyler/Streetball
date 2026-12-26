@@ -129,6 +129,7 @@ func play(clip,rate):
   if clip in ["Walk","Sprint","Secure Run","Fifth Gear","Backpedal"]:fade=.14
   if clip in ["Ready","Ready Defense"]:fade=.21
   if clip=="Hold":fade=.18
+  if clip=="Get Up":fade=.21
   if clip in ["Dive","Goal Line Reach","Diving Tackle","Diving Catch"]:fade=.075
   # Godot scales the crossfade clock with speed_scale as well as the
   # clip. Preserve the launch blend even at high first-step cadence.
@@ -137,8 +138,10 @@ func play(clip,rate):
   anim=clip
  ap.speed_scale=rate
 
+var lookup={}
 func bone(key):
- return sk.global_transform*sk.get_bone_global_pose(sk.find_bone(key)).origin
+ if not lookup.has(key):lookup[key]=sk.find_bone(key)
+ return sk.global_transform*sk.get_bone_global_pose(lookup[key]).origin
 
 func socket():
  var b=bone("Football")

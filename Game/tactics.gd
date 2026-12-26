@@ -46,7 +46,15 @@ func read(g):
    var t=q.position.distance_to(cut)/maxf(.1,q.position.distance_to(loc))
    if t>.18 and t<.93:lane=minf(lane,(d.position+d.v*eta*t*.55).distance_to(cut))
   var yards=(loc.x-g.line)*g.dir
-  var value=minf(2.45,cushion)+.56*r.rating("Catching")+.105*yards
+  # Price the arrival window and risk of a late throw before rewarding depth.
+  var depth=minf(yards,maxf(4.,(g.goal-g.line)*g.dir+1.))
+  var urgency=1.-smoothstep(1.55,3.15,pressure)
+  var value=minf(2.68,cushion)+.56*r.rating("Catching")+.065*depth
+  value-=urgency*eta*.72
+  if j==3 and g.elapsed<g.protection_time():value-=.67
+  if j==3 and yards>0. and cushion>1.3:value+=.35+.32*urgency
+  if j+1==g.fixed_read and g.repeat:value-=.38
+  if cushion>1. and lane>.65:value+=.16*(r.rating("Elusiveness")-.5)
   value-=1.18*(1.-smoothstep(.24,1.03,lane))
   if (loc.x-g.goal)*g.dir>=0.:value+=1.1 if g.down>=3 else .37
   elif g.down==4:value-=1.
@@ -67,13 +75,21 @@ func read(g):
   if runway:
    scramble=true
    return
- var must=pressure<1.86 or g.elapsed>1.96
+ # A defender arriving outside the passer's field of view costs a scan.
+ var sight=0.
+ for k in g.D:
+  if g.blocked.has(k):continue
+  var d=g.players[k]
+  if (d.position+d.v*.16).distance_to(q.position)<pressure+.12:
+   sight=maxf(sight,q.face.dot((d.position-q.position).normalized()))
+ var alarm=1.62+.17*q.rating("Awareness")+.11*sight
+ var must=pressure<alarm or g.elapsed>1.96
  if pick>=0 and (must or (pick==previous and best>lerpf(3.7,2.32,smoothstep(.68,1.68,g.elapsed)))):
   if best>1.1 or g.down==4:
    g.queued=pick
    g.queue_time=.28
  previous=pick
- next_read=g.elapsed+.215-.085*q.rating("Awareness")
+ next_read=g.elapsed+.212-.085*q.rating("Awareness")+.034*absf(side)/maxf(1.,pressure)
  window=pressure
 
 func pocket(g,p):
