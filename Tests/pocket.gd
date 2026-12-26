@@ -7,6 +7,8 @@ func run():
  g.auto=true
  var original=[]
  for p in g.players:original.append(p.stats)
+ var mirrored={}
+ var opportunities=[0,0]
  for variant in ["base","passer","center","defense","equal","qb_stats","rush"]:
   for team in 2:
    for mirror in [-1,1]:
@@ -58,5 +60,14 @@ func run():
         for id in g.D:
          if not linked.has(id) and g.players[id].position.distance_to(g.players[g.qb].position)<2.:free=true
        if g.state in ["air","dead"] or g.committed:break
+      var pair=[variant,team,concept,shell]
+      var fate=[g.state,g.result,wind,g.elapsed,pressure]
+      if mirror==-1:mirrored[pair]=fate
+      elif mirrored[pair]!=fate:
+       print("ASYMMETRY ",pair," ",mirrored[pair]," ",fate)
+       errors+=1
+      if variant=="base" and g.result.begins_with("SACK"):opportunities[team]+=1
       print("POCKET ",JSON.stringify([variant,team,mirror,concept,shell,pressure,wind,g.elapsed,chip,min_gap,g.state,g.result,free]))
- quit()
+ for team in 2:check(opportunities[team]>0 and opportunities[team]<24,"open and protected pockets")
+ print("Failures ",errors)
+ quit(errors)

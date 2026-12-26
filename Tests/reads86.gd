@@ -28,10 +28,16 @@ func run():
   g.elapsed=1.25
   g.goal=g.line+g.dir*2.*g.Grid.Y
   var q=g.players[g.qb]
+  for id in g.D:g.players[id].reset_to(q.position+Vector3.BACK*11.,Vector3.LEFT)
+  var needed=(g.goal-q.position.x)*g.dir
+  check(g.tactics.runway(g,q,needed),"clear lane without side rush")
   g.tactics.scramble=true
   var d=g.players[g.D[3]]
   d.position=q.position+Vector3.BACK*2.3
+  d.v=Vector3.BACK*4.8
+  check(g.tactics.runway(g,q,needed),"outward rusher cannot close")
   d.v=Vector3.FORWARD*4.8
+  check(not g.tactics.runway(g,q,needed),"inward rusher alone closes lane")
   g.tactics.pocket(g,q)
   check(not g.tactics.scramble,"reopen reads on closing lateral rush")
  print("Failures ",errors)

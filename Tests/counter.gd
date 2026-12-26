@@ -49,6 +49,8 @@ func run():
      key(KEY_D,false)
      key(KEY_SHIFT,false)
      check(g.state=="dead","play finished")
+     if team==1 and shell==1 and play==2 and step==3:
+      check(not g.result.begins_with("TOUCHDOWN"),"8.5 bait and switch contained")
      print("PROBE ",JSON.stringify([team,play,shell,step,slot,shade,g.gain/g.Grid.Y,g.result,g.coverage.decision,n]))
  print("Failures ",errors)
  quit(errors)
