@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../Game"
+mkdir -p ../Verification
+engine="${GODOT:-godot}"
+"$engine" --headless --import
+"$engine" --headless --check-only -s opening.gd
+run_case() {
+  log="../Verification/$1.log"
+  test_id="$1"
+  shift
+  code=0
+  "$engine" --headless --quit-after 600 -s "../Tests/$test_id.gd" "$@" >"$log" 2>&1 || code=$?
+  cat "$log"
+  if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|^FAIL ' "$log"; then exit 1; fi
+}
+for test in rules83 inputs83 special83 edge83 matchups blocking pursuit contact_lab drives; do
+  echo "Testing $test"
+  run_case "$test"
+done
+run_case drives -- close

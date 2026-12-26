@@ -30,7 +30,7 @@ func _ready():
  print("TRIAL ",mode," ",OS.get_processor_name())
 func _process(dt):
  elapsed+=dt
- if mode=="native" and elapsed>12. and not saved:
+ if mode=="native" and OS.get_cmdline_user_args().has("photo") and elapsed>12. and not saved:
   saved=true
   get_viewport().get_texture().get_image().save_png(directory+"viewport.png")
   last=0
@@ -44,14 +44,14 @@ func _process(dt):
   samples.append([timings.back(),physics,frame_ms,draw,g.profile_us,g.hud.draw_us,g.sounds.audio_us])
   if timings.back()>25.:
    events.append(str(elapsed," ",g.state," ",g.result," ",samples.back()," ",OS.get_static_memory_usage()," ",Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)))
- g.profile_us=0
- g.sounds.audio_us=0
- g.hud.draw_us=0
   if timings.back()>longest:
    longest=timings.back()
    where=str(g.state," ",g.elapsed," ",g.result)
   calls.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
   memory.append(OS.get_static_memory_usage()/1048576.)
+ g.profile_us=0
+ g.sounds.audio_us=0
+ g.hud.draw_us=0
  last=t
  if g.state=="final":
   count+=1

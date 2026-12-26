@@ -1,4 +1,4 @@
-# Streetball 8.3   /   Summer 2003
+# Streetball 8.4   /   Summer 2003
 
 ## First game
 
@@ -10,7 +10,10 @@ You play one team against the computer. Maple Street opens the first game and at
 
 Try **Corner post** first. Press Space to snap, let Benny plant for half a second, then press 2 to find Sarah on the near side. Press and hold D and Shift as she catches it. If her defender is already on her hip, look for Marcus on 1. Watch the defender's cushion instead of waiting until the catch to decide where to run.
 
-## What to try in 8.3
+## What to try in 8.4
+
+- **Square up first.** Get in front of the runner, then tap F as you close. The reach lasts about a fifth of a second. If you commit too early you can run past the play. A glancing hit checks the stride. A clean wrap takes both players down.
+- **Escape the outside shoulder.** Try a spin when a defender is reaching from the side. A planted defender is harder to shake. On a break the runner slows and the defender peels away. Keep steering to accelerate again.
 
 - **Try the center.** Diego and Kim check the rush for 0.70 seconds before releasing on pass plays. Press 4 before contact to release the center early. If already engaged, wait for separation before throwing. Watch for an unblocked rusher.
 - **Check the spot.** The whistle fixes the spot at the wrap. The fall can carry the runner past the line afterward.
@@ -98,6 +101,4 @@ This is a local single-player game. The full field is for matches. Marcus’s or
 
 ## Watch and compare
 
-Open **Media/Film-Room.html** in a browser for the field comparisons and frame-by-frame tackles. **Media/Streetball-8.3.mp4** plays directly in QuickTime. The reel uses the game's exhibition mode, including its own audio, and ends during the fourth drive.
-
-For an internal field test, open Terminal in this folder and run `./Play-Streetball.command -- field=80`. Supported lengths are 60, 70, 80 and 100. Opening the launcher normally always returns to 70. The engine and game require no network connection.
+Open **Media/Contact-8.4.mp4** in the local development folder. The split screen shows matched drills in Godot. The last section slows the action to quarter speed. The public source includes the drill in Tests and stills in Screenshots.
