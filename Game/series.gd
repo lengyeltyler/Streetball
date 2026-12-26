@@ -167,6 +167,8 @@ func _ready():
  if OS.get_cmdline_user_args().size() and OS.get_cmdline_user_args()[0] in ["baseline","candidate","native","followup"]:add_child(preload("res://trial.gd").new())
 
 func reset_series(first_team=0):
+ # Clear unkeyed joints left by manual contact and arm poses on rematch.
+ for p in players:p.sk.reset_bone_poses()
  pending_time=0.
  sim_tick=0
  scout.reset()
@@ -599,6 +601,10 @@ func attack(i):
   return toward(players[D[4]].position-p.position)*.48
  return route(O.find(i)-1)
 
+func pace_for(p):
+ if state=="live" and held!=qb and (p.position.x-players[held].position.x)*dir<0.:return 1.
+ return .86+.11*p.rating("Defense")
+
 func guard(i):
  var p=players[i]
  var r=players[held]
@@ -636,7 +642,12 @@ func guard(i):
     if (p.position.x-center.position.x)*dir>0. and absf(p.position.z-center.position.z)<.85:
      return toward(center.position-p.position)
   var dist=r.position.distance_to(p.position)
-  var aim=r.position+r.v*minf(1.24,dist*.134)*p.rating("Pursuit")
+  var lead_time=minf(1.24,dist*.134)*p.rating("Pursuit")
+  if held!=qb and dist>2.65:
+   var meet=tactics.intercept_time(r.position-p.position,r.v,p.sprint_speed()*pace_for(p))
+   lead_time=lerpf(lead_time,minf(1.24,meet),p.rating("Pursuit"))
+  var aim=r.position+r.v*lead_time
+  aim.z=clampf(aim.z,-Grid.W+.2,Grid.W-.2)
   var rank_id=rush_rank.find(i)
   if held!=qb and rank_id==1 and dist>2.45 and (p.position.x-r.position.x)*dir>.55 and absf(r.v.z)>2.6:
    var edge=r.position+Vector3(dir*clampf(r.v.x*dir*.4+.9,.95,3.4),0.,r.v.z*.35+signf(r.v.z)*.42)
@@ -821,9 +832,9 @@ func flight(dt):
   if gap<(.64 if high else .90) and challenger.act=="Pass Swat":
    defender=contest_by
    intercepted=false
- if play!=3 and not high and duration-air<.205 and r.act=="":
+ if play!=3 and not high and .13<duration-air and duration-air<.205 and r.act in ["","Chest Catch"]:
   var offset=landing-r.position
-  if offset.length()>1.04 and r.face.dot(offset.normalized())>.82 and r.v.dot(r.face)>2.:
+  if offset.length()>1.04 and r.face.dot(offset.normalized())>.82 and r.v.dot(r.face)>2. and offset.length()>r.v.length()*(duration-air)+.52:
    r.start("Diving Catch",1.45)
  if play!=3 and r.act not in [clip,"Diving Catch"] and duration-air<r.moves[clip].seconds*.77:
   r.start(clip,clampf(r.moves[clip].seconds/maxf(.13,duration-air),1.,2.25))
@@ -946,8 +957,7 @@ func move_all(dt):
    p.response=1.
   else:
    axis=guard(i) if def else attack(i)
-   if def:pace=.86+.11*p.rating("Defense")
-   if def and state=="live" and held!=qb and (p.position.x-players[held].position.x)*dir<0.:pace=1.
+   if def:pace=pace_for(p)
    if def and state=="air":pace*=1.+.055*p.rating("Awareness")
    if i==9 and not def and elapsed<.7:pace=1.14
   if def and not human and not blocked.has(i):

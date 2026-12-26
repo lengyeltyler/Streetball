@@ -89,6 +89,7 @@ func cut_lane(g,prior,current):
  var best=-INF
  var winner=null
  var take=false
+ var contact_point=current
  var step=current-prior
  step.y=0.
  var length2=maxf(.000001,step.length_squared())
@@ -110,9 +111,11 @@ func cut_lane(g,prior,current):
   var rank=(1. if pick else 0.)+.2*view-gap
   if rank>best and g.Reception.reach(g,db,prior.lerp(current,u),1.)<.24:
    best=rank
+   contact_point=prior.lerp(current,u)
    winner=db
    take=pick
  if winner==null:return false
+ g.ball.position=contact_point
  winner.start("Interception" if take else "Pass Swat",1.9)
  decision="lane pick" if take else "lane swat"
  if take:g.start_return(winner.num,"PICK")

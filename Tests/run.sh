@@ -12,9 +12,9 @@ run_case() {
   code=0
   "$engine" --headless --quit-after 600 -s "../Tests/$test_id.gd" "$@" >"$log" 2>&1 || code=$?
   cat "$log"
-  if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|^FAIL ' "$log"; then exit 1; fi
+  if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|^FAIL( |ED)|^Failures [1-9]' "$log"; then exit 1; fi
 }
-for test in rules83 inputs83 special83 edge83 reads86 integrity ballskills reads responses matchups blocking pursuit assist recovery counter repeat contact_lab drives keyboard; do
+for test in rules83 inputs83 special83 edge83 reads86 integrity angles matrix ballskills reads responses matchups blocking pursuit assist recovery counter repeat contact_lab drives keyboard; do
   echo "Testing $test"
   run_case "$test"
 done

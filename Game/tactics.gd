@@ -157,3 +157,15 @@ func zone(g,j,p):
   target=anchor.lerp(pos+Vector3.RIGHT*g.dir*(1.05 if deep else .32),weight)
  target.x=clampf(target.x,-Grid.BACK+.6,Grid.BACK-.6)
  return g.toward((target-p.position)*1.55)
+
+# Earliest positive root of |gap + velocity*t| = speed*t. The caller
+# bounds the prediction horizon because the runner can change direction.
+func intercept_time(gap,velocity,speed):
+ var a=velocity.length_squared()-speed*speed
+ var b=gap.dot(velocity)
+ var c=gap.length_squared()
+ var disc=b*b-a*c
+ if disc>=0.:
+  var denominator=sqrt(disc)-b
+  if denominator>.00001:return c/denominator
+ return sqrt(c)/maxf(.01,speed)

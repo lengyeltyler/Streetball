@@ -27,14 +27,9 @@ func run():
        var other=g.OFF[1-team][4]
        g.D[g.D.find(other)]=g.O[4]
        g.O[4]=other
-      if variant=="defense":
-       g.D=g.DEF[team].duplicate()
-       g.O=g.OFF[1-team].duplicate()
-       g.qb=g.O[0]
-       g.O[0]=g.OFF[team][0]
-       g.D[g.D.find(g.O[0])]=g.qb
-       g.qb=g.O[0]
       for p in g.players:p.stats=original[0 if variant=="equal" else p.num]
+      if variant=="defense":
+       for j in 5:g.players[g.D[j]].stats=original[g.DEF[team][j]]
       if variant=="qb_stats":g.players[g.qb].stats=original[g.OFF[1-team][0]]
       if variant=="rush":
        for j in [3,4]:g.players[g.D[j]].stats=original[g.DEF[team][j]]
@@ -48,16 +43,20 @@ func run():
       var min_gap=99.
       var wind=-1.
       var free=false
+      var linked={}
       for k in 400:
        ticks(1)
        if g.state=="snap":continue
        if g.blocked.has(g.O[4]):chip+=1./60.
+       for id in g.D:
+        if g.blocked.has(id):linked[id]=true
        if g.pass_to>=0 and wind<0.:wind=g.elapsed
        var gap=g.space(g.players[g.qb].position)
        min_gap=minf(min_gap,gap)
        if gap<2. and pressure<0.:
         pressure=g.elapsed
-        free=not g.spent.has(g.D[3]) and shell==3 or not g.spent.has(g.D[4])
+        for id in g.D:
+         if not linked.has(id) and g.players[id].position.distance_to(g.players[g.qb].position)<2.:free=true
        if g.state in ["air","dead"] or g.committed:break
       print("POCKET ",JSON.stringify([variant,team,mirror,concept,shell,pressure,wind,g.elapsed,chip,min_gap,g.state,g.result,free]))
  quit()
