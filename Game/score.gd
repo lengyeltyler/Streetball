@@ -141,7 +141,7 @@ func paint_hud():
   if k==g.side:block(x-12,10,210,37,Color("234058"))
   text(g.TEAMS[k],x,37,18,g.INK[k])
   text(g.score[k],x+152,38,26)
- var stage="DRIVE %d / 4"%(g.drive+1) if g.drive<4 else ("OVERTIME" if g.drive<6 else "2 PT   /   %d"%((g.drive-6)/2+1))
+ var stage=stage_name()
  text(stage,720,36,15,FADE)
  var dist=maxi(1,ceili(absf(g.goal-g.line)/Grid.Y-.0001))
  text(Grid.spot(g.players[g.held].position.x if g.returning else g.line,g.dir),1009,37,15,SUN)
@@ -178,6 +178,8 @@ func paint_hud():
    mid("P   Punt     K   FG  %d yd"%yards+("" if in_range else "  /  OUT"),1118,703,16,FADE if in_range else SUN,290)
   if g.drive>=6:mid("One snap for two",1118,703,16,FADE,290)
   mid("AUTO   /   V to join" if g.auto else "SPACE    SNAP",1118,666,21,SUN,293)
+ elif g.state=="final":
+  mid("FINAL SCORE",640,677,22,FADE)
  elif ending:
   text(g.result,292,667,23,SUN)
   var follow="Gain   %+.1f yards"%(g.gain/Grid.Y)
@@ -231,15 +233,7 @@ func paint_hud():
    mid(g.TEAMS[0 if g.score[0]>g.score[1] else 1]+" WINS",640,303,47,SUN,1000)
    mid("%d    –    %d"%g.score,640,390,64,MILK,640)
    for k in 2:
-    var snaps=0
-    var yards=0.
-    var td=0
-    for row in g.recap:
-     if row[4]!=k:continue
-     snaps+=1
-     yards+=row[3]/Grid.Y
-     if row[2].begins_with("TOUCHDOWN") or row[2].begins_with("RETURN TD"):td+=1
-    mid("%d plays    /    %d yd    /    %d TD"%[snaps,roundi(yards),td],410+460*k,452,21,g.INK[k],450)
+    mid("%d snaps   /   %d off yd   /   %d TD"%totals(k),410+460*k,452,21,g.INK[k],450)
    mid("R   Play again        H   Title",640,545,22,FADE,600)
   else:
    mid("MAPLE STREET     /     HOW TO PLAY",640,110,26,SUN,980)
@@ -314,3 +308,18 @@ func draw_kick():
  var msg="Power   %d%%"%roundi(k.power*100) if accuracy else ("Aim downfield" if k.is_punt else ("Out of range" if k.needed()>1. else "Minimum   %d%%"%ceili(100*k.needed())))
  mid(msg,x+207,704,15,FADE,410)
  mid("SPACE   "+("START" if k.phase=="ready" else ("KICK" if accuracy else "LOCK")),1122,677,20,MILK,286)
+
+func stage_name():
+ if g.state=="final":return "FINAL"
+ return "DRIVE %d / 4"%(g.drive+1) if g.drive<4 else ("OVERTIME" if g.drive<6 else "2 PT   /   %d"%((g.drive-6)/2+1))
+
+func totals(k):
+ var snaps=0
+ var yards=0.
+ var td=0
+ for row in g.recap:
+  if row[5]==k:
+   snaps+=1
+   if row[6]:yards+=row[3]/Grid.Y
+  if row[4]==k and (row[2].begins_with("TOUCHDOWN") or row[2].begins_with("RETURN TD")):td+=1
+ return [snaps,roundi(yards),td]

@@ -418,7 +418,8 @@ func whistle(reason,spot,loss=false,points=0):
   else:down+=1
  if turnover and points==0 and drive<3:
   incoming=clampf(spot,-Grid.GOAL+.001,Grid.GOAL-.001)
- recap.append([drive,play,result,gain,side])
+ # Preserve the snapping side even when a return switched possession.
+ recap.append([drive,play,result,gain,side,1-side if returning else side,not returning and not kick.active])
  if points>0:sounds.cue("score")
  elif contact==null:sounds.cue("end")
  if points==6 or reason.begins_with("TOUCHDOWN"):players[held].start("Touchdown")
