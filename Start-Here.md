@@ -12,6 +12,10 @@ Try **Corner post** first. Press Space to snap, let Benny plant for half a secon
 
 ## What to try in 8.5
 
+- **Test the coverage.** With Schoolyard, try Buttonhook to Riley on 1 twice, then look at the underneath defender. If he sinks toward Riley, check Elijah on 3. A defender turning his shoulders toward the quarterback can cut across a low pass. Use the open side or change the timing.
+- **Play through the catch.** Start steering in flight. Tap Q just before a catch to request a spin as soon as you have control. The input expires if the move stays unavailable.
+- **Help on the tackle.** Approach the free shoulder while a teammate closes. A nearby defender moving toward the carrier can join at the moment of contact. If both defenders aim at the same side, only one should wrap.
+
 - **Square up first.** Get in front of the runner, then tap F as you close. The reach lasts about a fifth of a second. If you commit too early you can run past the play. A glancing hit checks the stride. A clean wrap takes both players down.
 - **Escape the outside shoulder.** Try a spin when a defender is reaching from the side. A planted defender is harder to shake. On a break the runner slows and the defender peels away. Keep steering to accelerate again.
 
@@ -101,4 +105,4 @@ This is a local single-player game. The full field is for matches. Marcus’s or
 
 ## Watch and compare
 
-Open **Media/Contact-8.5.mp4** in the local development folder. The split screen shows matched drills in Godot. The last section slows the action to quarter speed. The public source includes the drill in Tests and stills in Screenshots.
+The local development folder includes three silent Godot captures in Media. Open Transitions-8.5.mp4 for the matched drills, Defense-8.5.mp4 for coached reads and Gameplay-8.5.mp4 for regular play. Public source checkouts include stills and test scripts. See RELEASE.md for scope and limitations.
