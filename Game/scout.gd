@@ -10,7 +10,7 @@ var carry=Vector3.ZERO
 var rethink=0.
 func reset():
  books.clear()
- for k in 2:books.append({"targets":[0.,0.,0.,0.,0.],"deep":0.,"run":0.,"cross":0.,"edge":0.,"keep":0.,"mark":0})
+ for k in 2:books.append({"targets":[0.,0.,0.,0.,0.],"quick":[0.,0.,0.,0.,0.],"deep":0.,"run":0.,"cross":0.,"edge":0.,"keep":0.,"mark":0})
 func align(team):
  book=books[team]
  recorded=false
@@ -27,14 +27,19 @@ func see(slot,depth,z,run,keeper,crossed):
  if recorded:return
  recorded=true
  for k in ["deep","run","edge","keep","cross"]:book[k]*=.74
- for j in 5:book.targets[j]*=.74
+ for j in 5:
+  book.targets[j]*=.74
+  book.quick[j]*=.74
  if keeper:book.keep+=1.
  elif run:book.run+=1.
  elif slot>0:
   book.targets[slot]+=1.
+  if depth<8.:book.quick[slot]+=1.
   if depth>7.:book.deep+=1.
   if crossed and depth<8.:book.cross+=1.
  if absf(z)>2.3:book.edge+=signf(z)
+func under():
+ return smoothstep(1.,1.75,book.quick[marked])
 func lane(g,p):
  if g.elapsed<rethink:return carry
  rethink=g.elapsed+.105+.055*(1.-p.rating("Awareness"))

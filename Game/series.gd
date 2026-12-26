@@ -263,7 +263,7 @@ func set_play(redial=false):
     if j==0:
      spot.z+=scout.side_bias*.87
      spot.x+=dir*(.73*smoothstep(1.,2.6,scout.book.deep)-.68*smoothstep(1.,2.6,scout.book.keep))
-    if j in [1,2] and j==scout.marked:spot.x+=dir*scout.shade*.52
+    if j in [1,2] and j==scout.marked:spot.x+=dir*scout.shade*lerpf(.52,.12,scout.under())
    spot.x=clampf(spot.x,-Grid.BACK+.6,Grid.BACK-.6)
    p.reset_to(spot,Vector3.RIGHT*dir*(1 if k==0 else -1))
    p.idle_time=p.num*.317
@@ -479,7 +479,7 @@ func _unhandled_key_input(e):
    var change=1 if key==KEY_RIGHT else -1
    if user==side:
     play=posmod(play+change,4)
-    make_routes()
+    set_play(true)
    else:
     call=posmod(call+change,4)
     set_play(true)
@@ -553,12 +553,12 @@ func attack(i):
  var p=players[i]
  if held==i:
   if play==3 and held==O[3] and elapsed<1.77 and not returning:
-   if elapsed>.92 and space(p.position)<1.28 and not spent.has("cpu") and p.act=="" and p.rating("Elusiveness")>.78 and absf(p.v.z)>1.75:
+   if elapsed>.75 and space(p.position)<1.28 and not spent.has("cpu") and p.act=="" and p.rating("Elusiveness")>.78 and absf(p.v.z)>1.75:
     spent.cpu=true
     p.start("Spin Move",1.37)
    # Finish the exchange behind the lead blocker before committing to a cut.
    var stretch=Vector3(dir,0,flank*lerpf(1.36,.05,smoothstep(2.5,4.4,p.position.z*flank))).normalized()
-   var read=smoothstep(.49,1.17,elapsed)*(.42+.35*p.rating("Awareness"))
+   var read=smoothstep(.53,1.08,elapsed)*(.53+.32*p.rating("Awareness"))
    return stretch.lerp(scout.lane(self,p),read).normalized()
   if i==qb and pass_to>=0:return ZERO
   if i==qb and pass_to<0 and play!=3 and (p.position.x-line)*dir<0 and elapsed<2.15:
@@ -598,7 +598,9 @@ func guard(i):
  var rush=j==4 or (call==3 and j==3)
  if state=="air":
   var lane=rush_rank.find(i)
-  var reacting=air>.06+.21*(1.-p.rating("Awareness"))
+  var read_delay=.06+.21*(1.-p.rating("Awareness"))
+  if j in [1,2,3] and j==scout.marked:read_delay*=1.-.54*scout.shade*scout.under()
+  var reacting=air>read_delay
   if not reacting:return toward(p.v)
   if play==3:return toward(p.v)
   var read=coverage.track(self,p)
@@ -612,7 +614,7 @@ func guard(i):
  if held!=qb or committed or rush:
   if held==qb and rush and not committed:
    # Allow the center an eligible release before a normal rush.
-   var delay=(.20 if call==3 else .81)+.22*(1.-p.rating("Awareness"))
+   var delay=(.22 if call==3 else .89)+.22*(1.-p.rating("Awareness"))
    if r.act=="Hand Off":delay=minf(delay,.54)
    if scout.book.keep>1.4 and j==4:delay-=.08
    if elapsed<delay:return toward(point(1.32 if j==4 else 2.,0. if j==4 else 1.75*flank)-p.position)
@@ -647,17 +649,8 @@ func guard(i):
   return toward((aim-p.position)*2.)
  if call==1:return tactics.zone(self,j,p)
  if j==0:
-  # An unblocked early center release is the safety's responsibility.
-  var center=players[O[4]]
-  if not blocked.has(O[4]) and (center.position.x-line)*dir>1.2 and center.v.x*dir>2.:
-   var cap=center.position+center.v*.21+Vector3.RIGHT*dir*1.54
-   cap.x=clampf(cap.x,-Grid.BACK+.45,Grid.BACK-.45)
-   return toward(cap-p.position)
-  if scout.shade>.05 and elapsed<1.66 and call!=3:
-   var shade=players[O[scout.marked]]
-   var depth=clampf((shade.position.x-line)*dir+1.92,3.65,10.)
-   var leverage=lerpf(.18,.72,scout.shade)
-   return toward(point(depth+.76,shade.position.z*leverage)-p.position)
+  # The middle safety keeps depth. History can shade an observed stem,
+  # but must never erase a more urgent vertical threat.
   var middle=point(minf(9,4+elapsed*2.6),r.position.z*.55+scout.side_bias*.8)
   if call==3:
    # The blitz leaves the center and back with no dedicated underneath help.
@@ -670,15 +663,23 @@ func guard(i):
    coverage.z=lerpf((slot.position.z+seam.position.z)*.5,coverage.z,.58)
    return toward(middle.lerp(coverage,smoothstep(.27,1.12,elapsed))-p.position)
   var deepest=2.2
+  var vertical=0.
   for receiver in O.slice(1):
    if blocked.has(receiver):continue
    var threat=players[receiver]
    var depth=(threat.position.x-line)*dir
-   var risk=depth-absf(threat.position.z)*.34+(.65 if receiver==O[4] else 0.)
+   var projection=depth+maxf(0.,threat.v.x*dir)*.29
+   vertical=maxf(vertical,projection)
+   var risk=projection-absf(threat.position.z)*.18+(.56 if receiver==O[4] else 0.)
    if risk>deepest:
     deepest=risk
     middle=threat.position+threat.v*.18+Vector3.RIGHT*dir*1.68
-    middle.z*=.72
+    middle.z*=.75
+  if scout.shade>.05 and elapsed<1.66 and not blocked.has(O[scout.marked]):
+   var mark_now=players[O[scout.marked]]
+   var stem=mark_now.position+mark_now.v*.29
+   if (stem.x-line)*dir>=vertical-.25:
+    middle.z=lerpf(middle.z,stem.z,.35*scout.shade)
   middle.x=clampf(middle.x,-Grid.BACK+.45,Grid.BACK-.45)
   return toward(middle-p.position)
  var mark=players[O[j]]
@@ -686,7 +687,9 @@ func guard(i):
   return toward(point(1.4,mark.position.z+signf(mark.position.z)*1.1)-p.position)
  var cushion=.24 if call==2 else .87
  if j==scout.marked:
-  cushion+=scout.shade*(.4 if mark.v.x*dir>2. else -.18)
+  # Close underneath an observed quick stem. A double move can beat this.
+  var squat=scout.under()*(1.-smoothstep(7.6,9.8,(mark.position.x-line)*dir))
+  cushion+=scout.shade*lerpf(.4 if mark.v.x*dir>2. else -.18,-.25,squat)
  var anticipate=.09+.15*p.rating("Coverage")
  return toward((mark.position+mark.v*anticipate+Vector3.RIGHT*dir*cushion-p.position)*1.9)
 
@@ -786,29 +789,7 @@ func flight(dt):
  var r=players[pass_to]
  var high=height>1.3
  var clip="Jump Catch" if high else "Chest Catch"
- # Resolve an underneath defender at the actual crossing point. A high
- # arc clears the lane, and a defender must be looking back at the throw.
- if play!=3 and t>.24 and t<.78 and defender<0:
-  for i in D:
-   var db=players[i]
-   if blocked.has(i) or spent.has("lane"+str(i)) or db.act!="":continue
-   var here=ball.position-db.position
-   if here.y>1.6 or Vector2(here.x,here.z).length()>.45:continue
-   spent["lane"+str(i)]=true
-   var view=db.face.dot((launch-db.position).normalized())
-   if view<.1:continue
-   var lateral=Vector2(here.x,here.z).length()
-   if view>.45 and lateral<.31 and here.y<1.31 and db.rating("Interception")+.24*view>lateral+.51:
-    db.start("Interception",1.9)
-    coverage.decision="lane pick"
-    start_return(i,"PICK")
-    return
-   if lateral<.22+.25*db.rating("Coverage"):
-    db.start("Pass Swat",1.9)
-    coverage.decision="lane swat"
-    landing=db.position
-    whistle("BROKEN UP",line)
-    return
+ var prior_ball=ball.position
  if not check_contest and duration-air<.188 and air>.085:
   check_contest=true
   if play!=3:coverage.compete(self,r,high)
@@ -834,6 +815,7 @@ func flight(dt):
   var correction=1.-smoothstep(reach,reach+.24,landing.distance_to(winner.position))
   end=end.lerp(grip,smoothstep(.46,.98,t)*correction)
  ball.position=launch.lerp(end,t)+Vector3.UP*(4*t*(1-t)*duration*[.86,1.48,2.07][release_kind])
+ if play!=3 and t>.24 and t<.78 and defender<0 and coverage.cut_lane(self,prior_ball,ball.position):return
  var line_v=end-launch
  ball.rotation=Vector3(PI*.5-atan2(line_v.y+4.*[.86,1.48,2.07][release_kind]*duration*(1.-2*t),Vector2(line_v.x,line_v.z).length()),atan2(line_v.x,line_v.z),air*22)
  if t<1:return

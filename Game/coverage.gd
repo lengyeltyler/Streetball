@@ -27,6 +27,7 @@ func track(g,p):
 func compete(g,r,high):
  var best=-INF
  var remaining=g.duration-g.air
+ var inside=false
  for i in g.D:
   if g.blocked.has(i) or i==g.contest_by:continue
   var p=g.players[i]
@@ -49,7 +50,8 @@ func compete(g,r,high):
   if value<=best:continue
   best=value
   challenge=i
-  clean=runner_gap>gap+.43 and ahead>-.08
+  clean=runner_gap>gap+.36 and ahead>-.08
+  inside=ahead>.025 and seen>.28 and gap<.46
   security=.45*p.rating("Interception")+.26*p.rating("Catching")+.16*seen+.27*(reach-gap)+.12*clampf(ahead,-1.,1.)
   if not clean:security-=.25*r.rating("Contested Catch")
   if high:security-=.16*(1.-p.rating("Jumping"))
@@ -59,7 +61,7 @@ func compete(g,r,high):
  var beating=best+.33*db.rating("Coverage")-.34*r.rating("Contested Catch")
  if not clean and beating<.67:return
  g.defender=challenge
- g.intercepted=security>.69 or (clean and security>.37)
+ g.intercepted=(inside and security>.57) or (clean and security>.37)
  db.start("Interception" if g.intercepted else "Pass Swat",1.9)
 func resolve(g):
  var db=g.players[g.defender]
@@ -75,3 +77,37 @@ func resolve(g):
  else:
   decision="swat"
   g.whistle("BROKEN UP",g.line)
+
+# Sweep the visible flight segment. A near miss does not consume a play.
+func cut_lane(g,prior,current):
+ var best=-INF
+ var winner=null
+ var take=false
+ var step=current-prior
+ step.y=0.
+ var length2=maxf(.000001,step.length_squared())
+ for i in g.D:
+  var db=g.players[i]
+  if g.blocked.has(i) or db.act!="":continue
+  var u=clampf((db.position-prior).dot(step)/length2,0.,1.)
+  var here=prior.lerp(current,u)-db.position
+  if here.y>1.6:continue
+  var gap=Vector2(here.x,here.z).length()
+  if gap>.45:continue
+  var view=db.face.dot((g.launch-db.position).normalized())
+  if view<.1:continue
+  var pick=view>.45 and gap<.31 and here.y<1.31 and db.rating("Interception")+.24*view>gap+.51
+  if not pick and gap>=.22+.25*db.rating("Coverage"):continue
+  var rank=(1. if pick else 0.)+.2*view-gap
+  if rank>best:
+   best=rank
+   winner=db
+   take=pick
+ if winner==null:return false
+ winner.start("Interception" if take else "Pass Swat",1.9)
+ decision="lane pick" if take else "lane swat"
+ if take:g.start_return(winner.num,"PICK")
+ else:
+  g.landing=winner.position
+  g.whistle("BROKEN UP",g.line)
+ return true

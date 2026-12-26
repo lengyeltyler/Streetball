@@ -5,7 +5,15 @@ func run():
  g.set_physics_process(false)
  g.sounds.sound_on=false
  for team in 2:
+  g.user=team
   g.reset_series(team)
+  g.play=2
+  g.set_play(true)
+  tap(KEY_RIGHT)
+  var direct=g.players[g.O[3]].position
+  tap(KEY_M)
+  tap(KEY_M)
+  check(g.play==3 and direct==g.players[g.O[3]].position,"sweep aligned after arrows")
   g.call=0
   for i in 3:
    g.scout.align(team)

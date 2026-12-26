@@ -29,6 +29,7 @@ var strain=0.0
 var idle_time=0.0
 var sight=0.0
 var recovering=0.0
+var grounded_pose=[]
 var dive_grip=Vector3.ZERO
 var gait_mix=1.0
 var stride=preload("res://stride.gd").new()
@@ -95,6 +96,7 @@ func reset_to(pos,dir):
  plant=0.0
  steer_rate=0.0
  strain=0.0
+ grounded_pose.clear()
  recovering=0.0
  idle_time=0.0
  sight=0.0
@@ -116,6 +118,10 @@ func reset_to(pos,dir):
 func start(clip,rate=1.0):
  if clip in ["Dive","Diving Tackle","Diving Catch","Goal Line Reach"]:
   dive_speed=clampf(v.dot(face)+.7,2.45+rating("Diving"),4.15+2.55*rating("Diving"))
+ # The animation player cannot crossfade from a manually posed skeleton.
+ grounded_pose.clear()
+ if clip=="Get Up" and act=="Down":
+  for j in sk.get_bone_count():grounded_pose.append(sk.get_bone_pose(j))
  act=clip
  age=0.0
  length=(moves[clip].end-moves[clip].start)/30.0/rate
@@ -313,6 +319,12 @@ func advance_motion(dt,axis,run,focus,carrying,defending,bonus):
   head.basis=Basis.from_euler(Vector3(.018*breath_wave,sight,.078*strain-.036*plant*strain))*head.basis
   sk.set_bone_global_pose(neck,head)
  if not profile.is_empty():posture.apply(self,dt)
+ if not grounded_pose.is_empty():
+  var rising=smoothstep(0.,.175,age)
+  if rising>=1.:grounded_pose.clear()
+  else:
+   for j in grounded_pose.size():
+    sk.set_bone_pose(j,grounded_pose[j].interpolate_with(sk.get_bone_pose(j),rising))
  expression(dt,anim,idle_time,dt==0.)
  if tag.visible:tag.position.y=maxf(1.72,bone("Head").y+.79)
 

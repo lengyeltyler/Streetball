@@ -67,6 +67,10 @@ func run():
     print("INVALID ",game," ",g.state)
     quit(1)
     return
+   # A catch on the scoring tick goes directly from air to dead.
+   if attempt and g.coverage.decision=="catch":
+    caught=true
+    carried=g.held
    var drop=tag in ["0","1","2"]
    var scrim=drop or tag=="3"
    var net=g.gain/g.Grid.Y if not g.returning else (g.return_start*angle-faced)/g.Grid.Y

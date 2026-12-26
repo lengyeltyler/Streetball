@@ -248,6 +248,7 @@ func recover(dt):
 # A second shoulder may join the existing tackle on the open side.
 # Preserve the primary pair's contact point and the whistle spot.
 var helper
+var captured=[]
 var entry=Vector3.ZERO
 var support_yaw=0.
 func invite(g):
@@ -270,6 +271,7 @@ func invite(g):
  var pose=[]
  for j in helper.sk.get_bone_count():pose.append(helper.sk.get_bone_pose(j))
  poses.append(pose)
+ captured.resize(pose.size())
  helper.act="Down"
  helper.ap.stop(true)
  helper.driven=Vector3.ZERO
@@ -279,7 +281,7 @@ func support(dt,u,axis):
  var weight=smoothstep(.02,.27,u)
  var approach=(runner.position-a.position).normalized()
  var lateral=entry-axis*maxf(0.,entry.dot(axis))
- var target=runner.position+lateral.normalized()*lerpf(.72,.99,smoothstep(.26,.88,u))
+ var target=runner.position+lateral.normalized()*lerpf(.72,1.43,smoothstep(.21,.78,u))
  var old=a.position
  var velocity=a.v.limit_length(4.)*(1.-weight)
  a.position=(old+velocity*dt).move_toward(target,dt*lerpf(1.55,4.,weight))
@@ -288,13 +290,12 @@ func support(dt,u,axis):
   if delta.length()<.60:a.position+=delta.normalized()*minf(dt*1.9,.60-delta.length())
  a.v=(a.position-old)/maxf(.0001,dt)
  if u>=1.:a.v=Vector3.ZERO
- a.rotation.y=lerp_angle(support_yaw,atan2(approach.x,approach.z),weight)
+ a.rotation.y=lerp_angle(support_yaw,atan2(approach.x,approach.z)+.56*signf(entry.cross(normal).y)*smoothstep(.24,.79,u),weight)
  a.face=a.transform.basis.z
  sample(a,2,"Wrap Tackle",lerpf(.29,.61,weight),weight)
  var fall=smoothstep(.30,.97,u)
  if fall>0.:
-  var captured=[]
-  for j in a.sk.get_bone_count():captured.append(a.sk.get_bone_pose(j))
+  for j in captured.size():captured[j]=a.sk.get_bone_pose(j)
   sample(a,2,"Diving Tackle",lerpf(.48,.77,fall),1.)
   for j in captured.size():a.sk.set_bone_pose(j,captured[j].interpolate_with(a.sk.get_bone_pose(j),fall))
  var strength=weight*(1.-smoothstep(.48,.81,u))*(1.-smoothstep(.72,1.,a.position.distance_to(runner.position)))
