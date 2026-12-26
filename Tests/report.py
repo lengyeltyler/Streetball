@@ -51,7 +51,7 @@ def long_td(r):
     return r["yards"] >= 25 and r["result"].startswith("TOUCHDOWN")
 def stats(group):
     passes = [r for r in group if r["play"] in ("0","1","2")]
-    throws = [r for r in passes if r["target"] >= 0]
+    throws = [r for r in passes if r["target"] >= 0 or r.get("discard")]
     pressure = [r for r in passes if r["pressure"] >= 0]
     sacks = sum(map(sacked, passes))
     catches = sum(map(caught, throws))
@@ -107,7 +107,7 @@ for i,name in enumerate(names):
     # Earlier logs counted a passer tackled during windup in his own end
     # zone as a carry. Rebuild rushing totals directly from play outcomes.
     carries=[r for r in rows if r["carrier"]==i and r["play"] in plays and
-             r["target"]<0 and not r["return"] and not sacked(r) and not pass_safety(r)]
+             r["target"]<0 and not r.get("discard") and not r["return"] and not sacked(r) and not pass_safety(r)]
     c["carries"]=len(carries)
     c["rushing"]=sum(r["yards"] for r in carries)
     players.append(dict(team=teams[i//5],athlete=name,throws=summary[i//5]["throws"] if i in (2,7) else 0,

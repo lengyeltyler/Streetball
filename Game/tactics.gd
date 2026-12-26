@@ -2,14 +2,28 @@ extends RefCounted
 const Grid=preload("res://grid.gd")
 # All reads use visible field geometry. No knowledge of the opponent's call.
 var next_read=0.
-var window=0.
+var rush=preload("res://rush.gd").new()
+var opportunity=false
+var discard=false
+var thrown_away=false
+var decision=""
+var decided_at=-1.
+var lane_axis=Vector3.ZERO
+var roll_until=0.
 var previous=-1
 var escape=0.
 var scramble=false
 func reset():
  scramble=false
  next_read=.48
- window=0.
+ opportunity=false
+ discard=false
+ thrown_away=false
+ decision=""
+ decided_at=-1.
+ rush.reset()
+ lane_axis=Vector3.ZERO
+ roll_until=0.
  previous=-1
  escape=0.
 
@@ -17,18 +31,23 @@ func read(g):
  var q=g.players[g.qb]
  var best=-INF
  var pick=-1
- var pressure=4.
- var current=INF
- var side=0.
+ var outlet=-1
+ var confirmed=false
+ var open=false
+ # Throwing brakes lateral movement. Check both the current roll and
+ # the planted release point before deciding to wait another read.
+ var room=rush.eta
  for i in g.D:
-  if g.blocked.has(i):continue
-  var d=g.players[i]
-  current=minf(current,d.position.distance_to(q.position))
-  var offset=d.position+d.v*.16-q.position
-  if offset.length()<pressure:
-   pressure=offset.length()
-   side=offset.z
- if pressure<2.6 and escape==0.:escape=-1. if side>.0 else 1.
+  if g.blocked.has(i) or g.engage.beaten.has(i):continue
+  var db=g.players[i]
+  var gap=q.position-db.position
+  var closing=db.v.dot(gap.normalized())
+  if closing>1. and (gap-db.v*clampf(gap.length()/closing,0.,.6)).length()<1.:
+   room=minf(room,(gap.length()-.68)/closing)
+ var urgency=1.-smoothstep(.12,.59,room)
+ var sticks=(g.goal-g.line)*g.dir
+ var needed=(g.goal-q.position.x)*g.dir
+ var retreat=q.position.x*g.dir< -Grid.GOAL+1.5
  for j in 4:
   var i=g.O[j+1]
   if g.blocked.has(i):continue
@@ -42,53 +61,112 @@ func read(g):
   for k in g.D:
    if g.blocked.has(k):continue
    var d=g.players[k]
-   var future=d.position+d.v*eta*.56
-   cushion=minf(cushion,future.distance_to(loc))
+   var future=d.position+d.v*eta*.77
+   var gap=future.distance_to(loc)
+   # A defender on the receiver's hip can turn with him. Extrapolating
+   # opposite velocities through an entire route cut invents separation.
+   var trail=d.position.distance_to(r.position)
+   if trail<1.65:
+    var speed_edge=maxf(0.,r.sprint_speed()-d.sprint_speed())
+    var tracking=trail+eta*speed_edge+.46*(1.-d.rating("Coverage"))
+    gap=minf(gap,tracking)
+   cushion=minf(cushion,gap)
    var cut=Geometry3D.get_closest_point_to_segment(d.position+d.v*.13,q.position,loc)
    var t=q.position.distance_to(cut)/maxf(.1,q.position.distance_to(loc))
    if t>.18 and t<.93:lane=minf(lane,(d.position+d.v*eta*t*.55).distance_to(cut))
   var yards=(loc.x-g.line)*g.dir
   # Price the arrival window and risk of a late throw before rewarding depth.
   var depth=minf(yards,maxf(4.,(g.goal-g.line)*g.dir+1.))
-  var urgency=1.-smoothstep(1.55,3.15,pressure)
   var value=minf(2.68,cushion)+.56*r.rating("Catching")+.065*depth
   value-=urgency*eta*.72
-  if j==3 and g.elapsed<g.protection_time():value-=.67
-  if j==3 and yards>0. and cushion>1.3:value+=.35+.32*urgency
+  if j==3 and g.elapsed<g.protection_time() and g.pass_to<0:continue
+  if yards<0.:value-=minf(1.2,-yards*.25)
   if j+1==g.fixed_read and g.repeat:value-=.38
   if cushion>1. and lane>.65:value+=.16*(r.rating("Elusiveness")-.5)
   value-=1.18*(1.-smoothstep(.24,1.03,lane))
   if (loc.x-g.goal)*g.dir>=0.:value+=1.1 if g.down>=3 else .37
   elif g.down==4:value-=1.
   if cushion<.84:value-=.88
-  if j==previous:value+=.12
+  if j==previous:
+   value+=.12
+   # Keep the eyes on a viable throw. A safer confirmed lane beats
+   # restarting a progression that cannot finish before the rush.
+   if lane>1. and cushion>.75 and value>1. and (g.down<4 or yards>=sticks):outlet=j
   if value>best:
    best=value
    pick=j
- # Take the sticks on a short down when the middle actually opens.
- var needed=(g.goal-q.position.x)*g.dir
- if g.elapsed>.91 and pressure>1.5 and needed<4.8 and needed>0. and best<3.65:
-  if runway(g,q,needed):
-   scramble=true
-   return
- # A defender arriving outside the passer's field of view costs a scan.
- var sight=0.
- for k in g.D:
-  if g.blocked.has(k):continue
-  var d=g.players[k]
-  if (d.position+d.v*.16).distance_to(q.position)<pressure+.12:
-   sight=maxf(sight,q.face.dot((d.position-q.position).normalized()))
- var alarm=1.50+.17*q.rating("Awareness")+.22*sight
- # Anticipation helps with footwork and a confirmed read. Switching
- # targets still costs the passer a scan under a closing rush.
- var must=(pressure if previous==pick else current)<alarm or g.elapsed>1.96
- if pick>=0 and (must or (pick==previous and best>lerpf(3.7,2.32,smoothstep(.68,1.68,g.elapsed)))):
-  if best>1.1 or g.down==4:
+   confirmed=pick==previous
+   open=cushion>1. and lane>.7
+ # Re-check every scan, including while rolling. An opening is not a commitment.
+ next_read=g.elapsed+.212-.085*q.rating("Awareness")+.052*(1.-rush.sight)*urgency
+ previous=pick
+ var may_run=sticks<=q.sprint_speed()*.74 or (not open and absf(q.position.z)>1.2 and room>.3) or scramble
+ var direction=Vector3.ZERO
+ if may_run:
+  direction=find_lane(g,q,needed)
+  if direction!=Vector3.ZERO:opportunity=true
+ var take=direction!=Vector3.ZERO and (scramble or not open or (g.down>=3 and needed<q.sprint_speed()*.87))
+ if take and not (confirmed and open and best>3.6 and needed>q.sprint_speed()*.75):
+  lane_axis=direction
+  scramble=true
+  return
+ scramble=false
+ # A hot throw still needs an identified target. Changing the read costs
+ # a scan unless an open receiver is already clear of the coverage.
+ var alarm=room<.25+(next_read-g.elapsed)+.05*(1.-rush.sight) or g.elapsed>1.96 or retreat
+ if alarm and not confirmed and not open and outlet>=0:
+  pick=outlet
+  confirmed=true
+ var ready=confirmed and best>lerpf(3.7,2.32,smoothstep(.68,1.68,g.elapsed))
+ if pick>=0 and (ready or (alarm and (confirmed or open or g.down==4 or g.elapsed>1.))):
+  if best>1.1 or pick==outlet or g.down==4:
+   # Confirm a contested read through the receiver's initial break.
+   if not open and g.nodes[pick]==0 and not confirmed and g.down<4:return
+   decision=rush.phase
+   decided_at=g.elapsed
    g.queued=pick
    g.queue_time=.28
- previous=pick
- next_read=g.elapsed+.045*(1.-sight)*smoothstep(.5,1.9,absf(side))+.212-.085*q.rating("Awareness")+.034*absf(side)/maxf(1.,pressure)
- window=pressure
+   return
+ if rush.threats>0:
+  if g.elapsed>roll_until:
+   escape=-1. if rush.side>0. else 1.
+   if absf(q.position.z)>Grid.W-3.:escape=-signf(q.position.z)
+  roll_until=g.elapsed+.25
+ # Only throw past the line out of bounds from outside the pocket.
+ # Use the same live windup as an ordinary pass, and do not waste fourth down.
+ if alarm and pick>=0 and g.down<4 and absf(q.position.z)>3. and rush.eta>.23:
+  decision=rush.phase
+  decided_at=g.elapsed
+  discard=true
+  g.queued=pick
+  g.queue_time=.28
+
+func find_lane(g,p,needed):
+ var forward=Vector3.RIGHT*g.dir
+ var speed=p.sprint_speed()
+ var horizon=clampf(needed/speed+.16,.36,.94)
+ var high=0.
+ var axis=Vector3.ZERO
+ for z in [0.,-.85,.85,-1.65,1.65]:
+  var path=(forward+Vector3.BACK*z).normalized()
+  if absf(p.position.z+path.z*speed*horizon)>Grid.W-.4:continue
+  var clear=3.
+  for id in g.D:
+   var db=g.players[id]
+   var lock=maxf(0.,g.spent[id]-g.elapsed) if g.blocked.has(id) else 0.
+   if lock>=horizon:continue
+   var gap=db.position-p.position
+   var relative=db.v-path*speed
+   var t=clampf(-gap.dot(relative)/maxf(.001,relative.length_squared()),lock,horizon)
+   var nearest=(gap+relative*t).length()
+   # Account for a cut from rest, not just the final sprint speed.
+   if t<.35:nearest=minf(nearest,(gap+(db.v-p.v)*t).length())
+   clear=minf(clear,nearest)
+  var score=clear-.23*absf(z)
+  if clear>(.81 if scramble else 1.18) and score>high:
+   high=score
+   axis=path
+ return axis
 
 func runway(g,p,needed):
  var horizon=clampf(needed/p.sprint_speed(),.25,.8)
@@ -104,17 +182,26 @@ func runway(g,p,needed):
  return true
 
 func pocket(g,p):
- if scramble and not runway(g,p,(g.goal-p.position.x)*g.dir):
+ if scramble:
+  var needed=(g.goal-p.position.x)*g.dir
+  if lane_axis!=Vector3.ZERO or runway(g,p,needed):lane_axis=find_lane(g,p,needed)
+ if scramble and lane_axis==Vector3.ZERO:
   scramble=false
   next_read=g.elapsed
- if not scramble and g.elapsed>=next_read:read(g)
- if scramble:return g.open_lane(p)
- var backing=p.position.x*g.dir< -Grid.GOAL+1.3
- if backing and window>0 and window<2.65:return Vector3(.35*g.dir,0,escape*.65)
- if backing:return Vector3.RIGHT*g.dir*.16
- if g.elapsed<.36:return -Vector3.RIGHT*g.dir*.54
- if window>0 and window<2.65 and absf(p.position.z)<3.6:
-  return Vector3(-.15*g.dir,0,escape*.72)
+  previous=-1
+  lane_axis=Vector3.ZERO
+  return Vector3.ZERO
+ if g.elapsed>=next_read:read(g)
+ if scramble:return lane_axis
+ if p.position.x*g.dir< -Grid.GOAL+1.3:return Vector3(.35*g.dir,0,escape*.65)
+ if g.elapsed<.36:
+  # Set on the near hip of the block on a short down. A full drop
+  # would erase the advantage of an otherwise open edge.
+  if (g.goal-g.line)*g.dir<p.sprint_speed()*.74:
+   var side=1. if g.players[g.D[3]].position.z<0. else -1.
+   return Vector3(-.14*g.dir,0.,.7*side)
+  return -Vector3.RIGHT*g.dir*.54
+ if g.elapsed<roll_until:return Vector3(.11*g.dir,0,escape*.78)
  return Vector3.ZERO
 
 # Deep halves carry vertical threats. The two underneath defenders pass

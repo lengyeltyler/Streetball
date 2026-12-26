@@ -681,15 +681,17 @@ func guard(i):
   # but must never erase a more urgent vertical threat.
   var middle=point(minf(9,4+elapsed*2.6),r.position.z*.55+scout.side_bias*.8)
   if call==3:
-   # The blitz leaves the center and back with no dedicated underneath help.
-   # Split their stems until one clears the rush, then defend over the top.
+   # With two rushers the safety is the only inside coverage. The
+   # back is live even while the center is locked in protection.
    var slot=players[O[3]]
    var seam=players[O[4]]
-   var deeper=slot if (slot.position.x-seam.position.x)*dir>0 else seam
-   var coverage=deeper.position+deeper.v*.25+Vector3.RIGHT*dir*1.55
-   coverage.x=clampf(coverage.x,-Grid.BACK+.45,Grid.BACK-.45)
-   coverage.z=lerpf((slot.position.z+seam.position.z)*.5,coverage.z,.58)
-   return toward(middle.lerp(coverage,smoothstep(.27,1.12,elapsed))-p.position)
+   var target=slot.position+slot.v*.21
+   if not blocked.has(O[4]) and seam.v.x*dir>1.:
+    var center=seam.position+seam.v*.21
+    var deepest=center if (center.x-target.x)*dir>0 else target
+    target=deepest.lerp((center+target)*.5,.34)
+   target.x=clampf(target.x+dir*1.04,-Grid.BACK+.45,Grid.BACK-.45)
+   return toward((target-p.position)*1.8)
   var deepest=2.2
   var vertical=0.
   for receiver in O.slice(1):
@@ -713,7 +715,7 @@ func guard(i):
  var mark=players[O[j]]
  if call!=3 and j==3 and r.act=="Hand Off" and held==qb:
   return toward(point(1.4,mark.position.z+signf(mark.position.z)*1.1)-p.position)
- var cushion=.24 if call==2 else .87
+ var cushion=.24 if call==2 else (.42 if call==3 else .87)
  # Stay above an accelerating mismatch. Use visible velocity and the
  # defender's own closing speed, never a future waypoint.
  var deficit=maxf(0.,mark.v.x*dir-p.sprint_speed())
@@ -781,14 +783,22 @@ func release():
  if play!=3:
   var accuracy=lerpf(q.rating("Short Accuracy"),q.rating("Deep Accuracy"),smoothstep(6.*Grid.Y,21.*Grid.Y,d))
   var error=(1.-accuracy)*d*.21+q.v.length()*.16*(1.-q.rating("Throw on Run"))
-  var hurry=1.-smoothstep(.76,2.44,space(q.position))
+  var hurry=tactics.rush.danger
   error+=hurry*(.19+d*.034)*(1.3-.6*q.rating("Awareness"))
   landing.z+=rng.randf_range(-error,error)
   landing.x+=rng.randf_range(-.55,.55)*error
   var limit=Grid.Y*(12.+24.*q.rating("Arm Strength"))*[.76,.93,1.][release_kind]
   var origin=Vector3(launch.x,0,launch.z)
   landing=origin+(landing-origin).limit_length(limit)
-  scout.see(O.find(pass_to),(landing.x-line)*dir,landing.z,false,false,r.position.z*landing.z<0. or r.v.z*signf(r.position.z)<-2.)
+  if tactics.discard:
+   var sideline=Vector3(line+dir*.65,0.,signf(q.position.z)*(Grid.W+.65))
+   if origin.distance_to(sideline)<=limit:
+    tactics.thrown_away=true
+    last_target[side]=-1
+    landing=sideline
+    duration=clampf(origin.distance_to(landing)/(11.+6.*q.rating("Arm Strength")),.24,2.45)
+  if tactics.thrown_away:scout.see(0,0.,0.,false,false,false)
+  else:scout.see(O.find(pass_to),(landing.x-line)*dir,landing.z,false,false,r.position.z*landing.z<0. or r.v.z*signf(r.position.z)<-2.)
   if q.v.length()>2.4 and qb==2 or (d>7 and space(landing)<1.6):height=1.54
  check_contest=false
  defender=-1
@@ -836,7 +846,7 @@ func flight(dt):
   var offset=landing-r.position
   if offset.length()>1.04 and r.face.dot(offset.normalized())>.82 and r.v.dot(r.face)>2. and offset.length()>r.v.length()*(duration-air)+.52:
    r.start("Diving Catch",1.45)
- if play!=3 and r.act not in [clip,"Diving Catch"] and duration-air<r.moves[clip].seconds*.77:
+ if play!=3 and not tactics.thrown_away and r.act not in [clip,"Diving Catch"] and duration-air<r.moves[clip].seconds*.77:
   r.start(clip,clampf(r.moves[clip].seconds/maxf(.13,duration-air),1.,2.25))
  var end=landing+Vector3.UP*height
  var arc=coverage.arc(self)
@@ -844,7 +854,7 @@ func flight(dt):
  if play!=3 and air>.075 and t<.94 and coverage.cut_lane(self,prior_ball,ball.position):return
  var line_v=end-launch
  ball.rotation=Vector3(PI*.5-atan2(line_v.y+4.*arc*(1.-2*t),Vector2(line_v.x,line_v.z).length()),atan2(line_v.x,line_v.z),air*22)
- if play!=3 and t<1 and duration-air<.14:
+ if play!=3 and not tactics.thrown_away and t<1 and duration-air<.14:
   Reception.reach(self,r,end,smoothstep(0.,.14,.14-duration+air))
  if t<1:return
  if absf(landing.z)>Grid.W or absf(landing.x)>Grid.BACK:
@@ -979,7 +989,7 @@ func move_all(dt):
   if state=="air" and i==defender:
    axis=toward((landing-p.position)*1.4)
    focus=toward(launch-p.position)
-  if state=="air" and i==pass_to:
+  if state=="air" and i==pass_to and not tactics.thrown_away:
    # Only a small adjustment is possible. The throw remains ballistic.
    var target=landing
    if side==user and not auto and play!=3:
@@ -1248,7 +1258,8 @@ func simulate(dt):
    queue_time-=dt
    catch_grace-=dt
    if held==qb and state=="live" and not committed and play!=3:
-    var danger=1.-smoothstep(.86,2.8,space(players[qb].position))
+    tactics.rush.scan(self,players[qb])
+    var danger=tactics.rush.danger
     pressure_level=move_toward(pressure_level,danger,dt*6.)
    handle_pass()
    move_all(dt)

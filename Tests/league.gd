@@ -45,6 +45,12 @@ func run():
    row.under_pressure=false
    row.engagement={}
    row.ran=false
+   row.threat=-1.
+   row.discard=false
+   row.decision=""
+   row.opportunity=false
+   row.phases={}
+   row.hit=false
    var before=g.score.duplicate()
    if not g.kick.active:g.snap()
    while g.state!="dead" and frame<3600:
@@ -86,9 +92,13 @@ func run():
      row.separation=g.space(g.players[g.pass_to].position)
      row.flight=g.duration
      row.height=g.height
-     add(g.pass_to,"targets")
-     var key="target"+str(g.pass_to)
-     stat[key]=stat.get(key,0)+1
+     row.discard=g.tactics.thrown_away
+     row.release_phase=g.tactics.rush.phase
+     if row.discard:row.target=-1
+     else:
+      add(g.pass_to,"targets")
+      var key="target"+str(g.pass_to)
+      stat[key]=stat.get(key,0)+1
     if g.state=="live" and not g.returning:
      if attempt and g.held!=g.qb:caught=true
      if not pressure and g.held==g.qb and not g.committed and tag in ["0","1","2"]:
@@ -105,6 +115,11 @@ func run():
     carried=g.held
    var drop=tag in ["0","1","2"]
    var scrim=drop or tag=="3"
+   row.threat=g.tactics.rush.first
+   row.phases=g.tactics.rush.phases
+   row.decision=g.tactics.decision
+   row.decided_at=g.tactics.decided_at
+   row.opportunity=g.tactics.opportunity
    var net=g.gain/g.Grid.Y if not g.returning else (g.return_start*angle-faced)/g.Grid.Y
    if g.returning and drop:net=0.
    var td=g.result.begins_with("TOUCHDOWN") or g.result.begins_with("RETURN TD")
@@ -120,6 +135,7 @@ func run():
     add(g.held,"carries")
     add(g.held,"rushing",net)
    if g.contact:
+    row.hit=drop and g.held==g.qb and not g.returning and not g.committed
     var db=g.contact.defender.num
     row.tackler=db
     add(db,"tackles")
