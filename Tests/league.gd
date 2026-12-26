@@ -11,7 +11,7 @@ func run():
  g.sounds.sound_on=false
  g.auto=true
  for game in range(int(args[0]),int(args[1])):
-  g.paired_seed=8200+game/4
+  g.paired_seed=(int(args[2]) if args.size()>2 and args[2].is_valid_int() else 8200)+game/4
   g.speed_index=(game/4)%3
   g.orientation=1 if game%4<2 else -1
   g.close_view=game%2==1
@@ -38,15 +38,25 @@ func run():
    var links={}
    var lost={}
    var carried=-1
+   var row={"game":game,"seed":g.paired_seed,"team":team,"first":g.opener,"dir":angle,"speed":g.speed_index,"play":tag,"call":g.call,"down":start_down,"need":absf(g.goal-g.line)/g.Grid.Y,"pressure":-1.,"release":-1.,"wind":-1.,"target":-1,"chip":0.,"free":false,"yac":0.,"defense":g.D.duplicate()}
+   var catch_x=null
    var before=g.score.duplicate()
    if not g.kick.active:g.snap()
    while g.state!="dead" and frame<3600:
     g._physics_process(1./60.)
     frame+=1
+    if g.state=="live" and g.held==g.qb and not g.returning:
+     if g.pass_to>=0 and row.wind<0.:row.wind=g.elapsed
+     if g.blocked.has(g.O[4]):row.chip+=1./60.*(g.TEMPO[g.speed_index] if not "sim_tick" in g else 1.)
+     for d in g.D:
+      if not g.blocked.has(d) and g.players[d].position.distance_to(g.players[g.qb].position)<2. and row.pressure<0.:
+       row.pressure=g.elapsed
+       row.free=not links.values().has(d)
+    if attempt and catch_x==null and g.coverage.decision=="catch":catch_x=g.players[g.held].position.x
     if g.state=="live" and not g.returning and g.held!=g.qb:carried=g.held
     for i in g.blocked:
      if i in g.O and not links.has(i):
-      links[i]=true
+      links[i]=g.blocked[i]
       add(i,"blocks")
     for i in g.engage.beaten:
      if not lost.has(i):
@@ -54,6 +64,12 @@ func run():
       add(i,"misses")
     if g.state=="air" and tag in ["0","1","2"] and not attempt:
      attempt=true
+     row.release=g.elapsed
+     row.target=g.pass_to
+     row.depth=(g.landing.x*angle-faced)/g.Grid.Y
+     row.separation=g.space(g.players[g.pass_to].position)
+     row.flight=g.duration
+     row.height=g.height
      add(g.pass_to,"targets")
      var key="target"+str(g.pass_to)
      stat[key]=stat.get(key,0)+1
@@ -92,6 +108,10 @@ func run():
     add(db,"tackles")
     if net<=0 and not g.returning:add(db,"stops")
     if g.contact.helper:add(g.contact.helper.num,"assists")
+   if args.has("rows"):
+    if catch_x!=null:row.yac=net-(catch_x*angle-faced)/g.Grid.Y
+    row.merge({"result":g.result,"event":g.coverage.decision,"yards":net,"carrier":g.held,"return":g.returning,"return_yd":g.gain/g.Grid.Y if g.returning else 0.,"misses":lost.keys(),"blocks":links,"broke":g.spent.has("power_break") or g.spent.has("slip"),"scramble":g.tactics.scramble,"finish":g.elapsed,"escape":g.committed and not g.returning,"type":g.coverage.style if "style" in g.coverage else ""})
+    print("ROW ",JSON.stringify(row))
    var events={"drive"+str(prior):1,"ticks":frame,"drop":int(drop),"pressure":int(pressure),"attempt":int(attempt),"complete":int(caught),"scrim":int(scrim),"net":net if scrim else 0.,"rush":net if scrim and not attempt else 0.,"sweepY":net if tag=="3" else 0.,"longTD":int(td and net>=25. and not g.returning),"tackle":int(g.contact!=null),"sack":int(drop and g.result.begins_with("SACK")),"opportunity":int(start_down==4 and prior<6 and yards_to_goal+17.<=longest)}
    for key in events:stat[key]=stat.get(key,0)+events[key]
    if g.spent.has("power_break"):counters[g.side]["power"]=counters[g.side].get("power",0)+1
