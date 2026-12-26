@@ -1,6 +1,30 @@
-# Rendered performance and timing
+# Frame pacing • 8.6.4
 
-## Release gate failed
+**Hold the release.** Both extended trials failed. No resolution, animation quality or speed reductions were made. See [reproduction instructions](Tests/BENCHMARK.md), [all profiles](Evidence/Rendering.csv), [event windows](Evidence/Windows.csv) and [every interval over 50 ms](Evidence/Stalls.csv), including startup.
+
+| Profile | Viewport | Seconds | Mean FPS | p95 ms | p99 ms | Worst ms | >50 ms | First draw ms | Δ static MiB |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| normal | (1920.0, 1080.0) | 215 | 57.44 | 27.984 | 39.128 | 211.732 | 64 | 7970.07 | 2.847 |
+| warm | (1920.0, 1080.0) | 20 | 50.43 | 33.228 | 49.4 | 169.031 | 10 | 5569.07 | 0.595 |
+| uncapped | (1920.0, 1080.0) | 215 | 64.01 | 24.295 | 30.959 | 241.886 | 16 | 4647.95 | 2.794 |
+| dummy | (1920.0, 1080.0) | 25 | 62.4 | 27.191 | 39.623 | 201.653 | 11 | 4737.77 | 0.622 |
+| retina | (6227.0, 3503.0) | 25 | 54.56 | 29.145 | 35.481 | 52.557 | 1 | 4740.47 | 1.727 |
+| camera | (1920.0, 1080.0) | 25 | 57.49 | 28.293 | 36.596 | 97.846 | 6 | 4210.89 | 0.137 |
+| native | (2880.0, 1800.0) | 25 | 52.29 | 32.581 | 48.726 | 173.718 | 13 | 6490.75 | 0.622 |
+
+Apple M2, 60 Hz 2880 × 1800 display at 2×, macOS 27.3, Godot 4.8 Compatibility, OpenGL over Metal. Six seconds of in-engine warmup precede each measured window. First draw includes launch. The maximized 2880 × 1588 window reported a 6227 × 3503 texture under project scaling. This is a texture-size report and cannot establish the number of shaded pixels. The separate native run in a fresh runtime fixed the viewport at the 2880 × 1800 display size and used a maximized window. The camera drill completed 12 prescribed endings including warmup. Its assisted-contact and camera-switch windows peaked at 44.72 ms each, while the deep-pass window peaked at 97.85 ms. Only normal and uncapped are full tests. Each finished seed 8200 in 20 plays, rematched to 8201 and logged 15 further plays. The first attempt stopped without a result. Its cause is unknown. The repeat prevented idle sleep for each process and recorded progress every 30 seconds.
+
+## What the samples establish
+
+- All 80 measured stalls in the two gates occurred with focus and without a focus or resize event on the sampled interval. Draw signals bracketed the largest segment on 62/64 default and 11/16 uncapped stalls. The worst default interval included 197.24 ms there. The worst uncapped interval included 198.13 ms between post-draw and the next process callback. Respective football costs were 7.54 and 4.40 ms. Football callbacks peaked elsewhere at 21.64 and 43.30 ms. Neither subsystem is exonerated.
+- The full runs used CoreAudio and 118 median draws. The short Dummy, camera, warm repeat and maximized tests vary context and time. A faster repeat startup does not demonstrate persistent shader hits. Canonical paths fixed the reproducible creation failure. Preflight write, read and removal succeeded. No persistent .cache binaries appeared. The launcher now validates all card and rig import records. Automated checks cover stale and missing data.
+- Resource counts stayed at 81 in the two gates. Object counts rose by 61 and 62 from startup. Static allocations include retained frame samples. This is inadequate for declaring stable long-session memory. No thermal warning was reported. AC power and load averages of 35.05, 37.01 and 36.83 were observed during the following diagnostic. This raises a system load concern. It cannot assign a particular interval to another process. No league workers or recording ran during these timings. Instruments was unavailable in the installed command line tools.
+- Repeat on a quiet machine, with a reversed order, a system trace and longer repeated games. The previous 150-second results were recorded in another session. Differences in workload, host load, test duration and instrumentation preclude attributing the full change to game code. Keep all failures. Remeasure the exact prospective release with recording off after any change.
+
+## Earlier evidence • original 8.6
+
+
+### Original release gate failed
 
 Both extended runs exceeded the average target. The uncapped run also met both frame-time percentiles. Repeated frames above 50 ms prevent a pass. Default synchronization missed both percentile targets as well.
 

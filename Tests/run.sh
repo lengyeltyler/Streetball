@@ -3,6 +3,8 @@ set -eu
 cd "$(dirname "$0")/../Game"
 mkdir -p ../Verification
 engine="${GODOT:-godot}"
+python3 -B ../Tests/test_pace_review.py
+if [ "$(uname -s)" = Darwin ]; then zsh ../Tests/launcher.zsh; fi
 "$engine" --headless --import
 "$engine" --headless --check-only -s opening.gd
 run_case() {

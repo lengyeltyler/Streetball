@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/../Game"
 engine="${GODOT:-godot}"
 mkdir -p ../Verification
+python3 -B ../Tests/test_pace_review.py
 "$engine" --headless --import >../Verification/ci-import.log 2>&1
 for name in rules83 reads reads86 pressure help plant integrity angles windows ballskills; do
   log="../Verification/ci-$name.log"
