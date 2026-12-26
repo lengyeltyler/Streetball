@@ -77,6 +77,8 @@ func step(dt):
  var u=time/duration
  var follow=1.-pow(1.-u,3)
  var slide=momentum*((exp(-5.*previous)-exp(-5.*time))/5.)
+ if helper and u>.08 and u<.38 and helper.position.distance_to(runner.position)<.84:
+  slide-=entry*(dt*(.26+.39*helper.rating("Power"))*sin(PI*(u-.08)/.30))
  var squad=not runner.profile.is_empty()
  var size=(runner.rig.scale.x+defender.rig.scale.x)*.5
  var gap=lerpf(initial_gap,(.76 if squad else .805)*size,smoothstep(.20,.67,u))
@@ -135,6 +137,7 @@ func step(dt):
   defender.posture.pivot(defender.sk,"Chest",Vector3(-.22,.15*outside,-.26*outside)*plant)
   runner.posture.pivot(runner.sk,"Chest",Vector3(-.10*trailing,.08*side_load,-.19*side_load)*settle)
   defender.posture.pivot(defender.sk,"Chest",Vector3(-.075,.12*side_load,.09*side_load)*settle)
+  defender.posture.pivot(defender.sk,"Neck",Vector3(.075,.14*outside,-.19*outside)*plant)
  protect_ball(u)
  clear_ground(runner)
  clear_ground(defender)
@@ -147,6 +150,7 @@ func step(dt):
   var blend=smoothstep(.0,.13,u)*(1.-smoothstep(.64,.9,u)) if squad else smoothstep(.01,.25,u)*(1.-smoothstep(.65,.96,u))
   reach_arm(sk,side,goal,Vector3(sign_side*.32,-.16,-.04),blend)
 
+ if helper:support(dt,u,axis)
 func protect_ball(u):
  var s=runner.sk
  var weight=smoothstep(.0,.37,u)
@@ -235,7 +239,68 @@ var rest=0.
 func recover(dt):
  if time<duration:return
  rest+=dt
- for a in [defender,runner]:
+ for a in [defender,runner,helper]:
+  if not a:continue
   if a.act!="Down" or rest<.10+(.09 if a==runner else 0.)+.09*(1.-a.rating("Recovery")):continue
   a.dive_grip=a.socket()-(a.bone("Hand.R")+a.face*.09+Vector3.UP*.04)
   a.start("Get Up",1.02+.43*a.rating("Recovery"))
+
+# A second shoulder may join the existing tackle on the open side.
+# Preserve the primary pair's contact point and the whistle spot.
+var helper
+var captured=[]
+var entry=Vector3.ZERO
+var support_yaw=0.
+func invite(g):
+ var score=.0
+ for i in g.D:
+  var a=g.players[i]
+  if a==defender or g.blocked.has(i) or g.engage.beaten.has(i) or a.act in ["Get Up","Diving Tackle"]:continue
+  var offset=a.position-runner.position
+  var d=offset.length()
+  if d<.44 or d>1.24 or offset.normalized().dot(normal)>.28:continue
+  var approach=-a.v.dot(offset.normalized())
+  if -a.face.dot(offset.normalized())<.35 or d>.79+clampf(approach*.09,0.,.45):continue
+  var rank=1.3-d+approach*.06
+  if rank>score:
+   score=rank
+   helper=a
+ if helper==null:return
+ entry=(helper.position-runner.position).normalized()
+ support_yaw=helper.rotation.y
+ var pose=[]
+ for j in helper.sk.get_bone_count():pose.append(helper.sk.get_bone_pose(j))
+ poses.append(pose)
+ captured.resize(pose.size())
+ helper.act="Down"
+ helper.ap.stop(true)
+ helper.driven=Vector3.ZERO
+func support(dt,u,axis):
+ var a=helper
+ if not a:return
+ var weight=smoothstep(.02,.27,u)
+ var approach=(runner.position-a.position).normalized()
+ var lateral=entry-axis*maxf(0.,entry.dot(axis))
+ var target=runner.position+lateral.normalized()*lerpf(.72,1.43,smoothstep(.21,.78,u))
+ var old=a.position
+ var velocity=a.v.limit_length(4.)*(1.-weight)
+ a.position=(old+velocity*dt).move_toward(target,dt*lerpf(1.55,4.,weight))
+ for other in [runner,defender]:
+  var delta=a.position-other.position
+  if delta.length()<.60:a.position+=delta.normalized()*minf(dt*1.9,.60-delta.length())
+ a.v=(a.position-old)/maxf(.0001,dt)
+ if u>=1.:a.v=Vector3.ZERO
+ a.rotation.y=lerp_angle(support_yaw,atan2(approach.x,approach.z)+.56*signf(entry.cross(normal).y)*smoothstep(.24,.79,u),weight)
+ a.face=a.transform.basis.z
+ sample(a,2,"Wrap Tackle",lerpf(.29,.61,weight),weight)
+ var fall=smoothstep(.30,.97,u)
+ if fall>0.:
+  for j in captured.size():captured[j]=a.sk.get_bone_pose(j)
+  sample(a,2,"Diving Tackle",lerpf(.48,.77,fall),1.)
+  for j in captured.size():a.sk.set_bone_pose(j,captured[j].interpolate_with(a.sk.get_bone_pose(j),fall))
+ var strength=weight*(1.-smoothstep(.48,.81,u))*(1.-smoothstep(.72,1.,a.position.distance_to(runner.position)))
+ if strength>.001:
+  var anchor=a.sk.global_transform.affine_inverse()*runner.bone("Chest")
+  for k in [-1,1]:
+   reach_arm(a.sk,".L" if k==1 else ".R",anchor+Vector3(.17*k,-.06,-.15),Vector3(.22*k,-.21,.04),strength)
+ clear_ground(a)

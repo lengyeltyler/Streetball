@@ -13,6 +13,7 @@ func run():
    var yards=[0.,0.]
    for flank in [-1,1]:
     for call in 4:
+     g.reset_series(side)
      var read=-1
      for rep in 2:
       g.rng.seed=1009+call+7*side+13*play+21*flank

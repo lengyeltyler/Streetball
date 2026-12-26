@@ -6,7 +6,7 @@ engine="${GODOT:-godot}"
 "$engine" --headless --import
 "$engine" --headless --check-only -s opening.gd
 run_case() {
-  log="../Verification/$1.log"
+  log="../Verification/$1${2:-}.log"
   test_id="$1"
   shift
   code=0
@@ -14,7 +14,7 @@ run_case() {
   cat "$log"
   if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|^FAIL ' "$log"; then exit 1; fi
 }
-for test in rules83 inputs83 special83 edge83 matchups blocking pursuit contact_lab drives; do
+for test in rules83 inputs83 special83 edge83 ballskills reads responses matchups blocking pursuit assist recovery counter repeat contact_lab drives keyboard; do
   echo "Testing $test"
   run_case "$test"
 done

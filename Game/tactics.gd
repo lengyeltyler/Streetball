@@ -82,14 +82,14 @@ func read(g):
   var d=g.players[k]
   if (d.position+d.v*.16).distance_to(q.position)<pressure+.12:
    sight=maxf(sight,q.face.dot((d.position-q.position).normalized()))
- var alarm=1.62+.17*q.rating("Awareness")+.11*sight
+ var alarm=1.50+.17*q.rating("Awareness")+.22*sight
  var must=pressure<alarm or g.elapsed>1.96
  if pick>=0 and (must or (pick==previous and best>lerpf(3.7,2.32,smoothstep(.68,1.68,g.elapsed)))):
   if best>1.1 or g.down==4:
    g.queued=pick
    g.queue_time=.28
  previous=pick
- next_read=g.elapsed+.212-.085*q.rating("Awareness")+.034*absf(side)/maxf(1.,pressure)
+ next_read=g.elapsed+.045*(1.-sight)*smoothstep(.5,1.9,absf(side))+.212-.085*q.rating("Awareness")+.034*absf(side)/maxf(1.,pressure)
  window=pressure
 
 func pocket(g,p):
@@ -108,8 +108,17 @@ func pocket(g,p):
 func zone(g,j,p):
  var deep=j in [1,2]
  var half=(-1 if j in [0,1] else 1)*g.flank
- var base=9.2 if deep else 2.45
+ var base=9.2 if deep else 2.45-.56*smoothstep(1.,2.5,g.scout.book.cross)
  var anchor=g.point(base,half*(5.5 if deep else 3.))
+ # The flat defender sinks beneath a repeatedly targeted stem.
+ # Leaving the flat open gives the offense a checkdown.
+ if not deep and g.scout.shade>.2 and g.scout.under()>.6 and g.scout.marked>0:
+  var key=g.players[g.O[g.scout.marked]]
+  if key.position.z*half>1.4:
+   var sink=key.position+key.v*.34
+   sink.x=g.line+g.dir*clampf((sink.x-g.line)*g.dir-.48,2.8,6.4)
+   sink.z*=.9
+   return g.toward((sink-p.position)*1.8)
  var target=anchor
  var high=-INF
  for k in 4:
@@ -120,6 +129,7 @@ func zone(g,j,p):
   var depth=(pos.x-g.line)*g.dir
   if pos.z*half<-.28 or depth<-.8:continue
   var value=depth if deep else -absf(depth-2.12)
+  if k+1==g.scout.marked:value+=g.scout.shade*.86
   value-=absf(pos.z-anchor.z)*.21
   if value<high:continue
   high=value

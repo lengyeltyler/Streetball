@@ -1,5 +1,14 @@
 # Version history
 
+## 8.5 · Coverage, movement and recovery
+
+- Each offense leaves a separate, decaying history of observed throws, depth, crossings, runs, keeps and sideline use. Coverage can lean under a repeated route. The safety checks vertical threats first. The previous play selection no longer informs defensive anticipation.
+- Check a low pass along its traveled segment. Rank eligible defenders by leverage and ability. Resolve clean catches, contests, drops, swats and turnovers. Follow the new carrier through a possession change.
+- Give the CPU back a short exchange window before choosing among six lanes. Account for defender motion, blocker position and boundary room. Revisit the decision during the run. Fix inconsistent alignment after changing to Sweep with arrow keys.
+- Adjust launch acceleration and blends for quick passes, spins, stiff arms, catches and escapes. Buffer brief action requests. Blend get-up motion from the grounded skeleton.
+- Allow one approaching, unblocked second defender to join a wrap. Share momentum, reach and recovery. Reuse the pose buffer during contact. Widen the exit path for head and ball clearance.
+- Add keyboard games, pressure and tendency scenarios, swept pass and recovery checks, and all-player reporting. Count scoring receptions even when the whistle occurs on the catch tick.
+
 ## 8.4 · Physical interactions
 
 - Separated open-handed pursuit from contact. An approaching defender plants and tracks the runner. Only a collision can start the shared fall. The initial spot remains the ruling on the field.
@@ -15,6 +24,6 @@ First preserved Git baseline. Established the neighborhood dimensions after four
 
 ## Roadmap
 
-1. Test contested escapes, low-speed chases and help defense with human players. Measure both forearms, shoulder clearance and the ball throughout recovery.
-2. Track protection and completion rates by route, repeat call and pressure. Investigate rare interceptions and weak sweeps before changing ratings.
-3. Profile frame presentation on both M2 and M4 under comparable loads. Test sustained gameplay on a second display and isolate GPU time.
+1. Measure Buttonhook timing and switch routes against human players. Investigate center releases under pressure, quarterback sacks and explosive plays by matchup.
+2. Test presentation timing with a GPU trace on M2 and M4, including longer games, display refresh changes and cold starts.
+3. Improve ball visibility in traffic, measure head and forearm surfaces during recovery, and test close-view readability with first-time players.

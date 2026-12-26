@@ -1,4 +1,7 @@
 extends SceneTree
+var athletes=[]
+func add(i,event,amount=1):
+ athletes[i][event]=athletes[i].get(event,0)+amount
 func _initialize():call_deferred("run")
 func run():
  var args=OS.get_cmdline_user_args()
@@ -13,6 +16,8 @@ func run():
   g.orientation=1 if game%4<2 else -1
   g.close_view=game%2==1
   g.reset_series(game%2)
+  athletes.clear()
+  for i in 10:athletes.append({})
   var plays=0
   var counters=[{},{}]
   while g.state!="final" and plays<200:
@@ -30,13 +35,26 @@ func run():
    var angle=g.dir
    var tag="PUNT" if g.kick.active and g.kick.is_punt else ("KICK" if g.kick.active else str(g.play))
    var frame=0
+   var links={}
+   var lost={}
+   var carried=-1
    var before=g.score.duplicate()
    if not g.kick.active:g.snap()
    while g.state!="dead" and frame<3600:
     g._physics_process(1./60.)
     frame+=1
+    if g.state=="live" and not g.returning and g.held!=g.qb:carried=g.held
+    for i in g.blocked:
+     if i in g.O and not links.has(i):
+      links[i]=true
+      add(i,"blocks")
+    for i in g.engage.beaten:
+     if not lost.has(i):
+      lost[i]=true
+      add(i,"misses")
     if g.state=="air" and tag in ["0","1","2"] and not attempt:
      attempt=true
+     add(g.pass_to,"targets")
      var key="target"+str(g.pass_to)
      stat[key]=stat.get(key,0)+1
     if g.state=="live" and not g.returning:
@@ -49,11 +67,31 @@ func run():
     print("INVALID ",game," ",g.state)
     quit(1)
     return
+   # A catch on the scoring tick goes directly from air to dead.
+   if attempt and g.coverage.decision=="catch":
+    caught=true
+    carried=g.held
    var drop=tag in ["0","1","2"]
    var scrim=drop or tag=="3"
    var net=g.gain/g.Grid.Y if not g.returning else (g.return_start*angle-faced)/g.Grid.Y
    if g.returning and drop:net=0.
    var td=g.result.begins_with("TOUCHDOWN") or g.result.begins_with("RETURN TD")
+   if g.coverage.decision!="":
+    var event=g.coverage.decision
+    stat[event]=stat.get(event,0)+1
+   if g.returning and drop:add(g.held,"picks")
+   if td:add(g.held,"td")
+   if caught and carried>=0:
+    add(carried,"rec")
+    add(carried,"receiving",net)
+   elif scrim and not attempt and not g.returning and not g.result.begins_with("SACK"):
+    add(g.held,"carries")
+    add(g.held,"rushing",net)
+   if g.contact:
+    var db=g.contact.defender.num
+    add(db,"tackles")
+    if net<=0 and not g.returning:add(db,"stops")
+    if g.contact.helper:add(g.contact.helper.num,"assists")
    var events={"drive"+str(prior):1,"ticks":frame,"drop":int(drop),"pressure":int(pressure),"attempt":int(attempt),"complete":int(caught),"scrim":int(scrim),"net":net if scrim else 0.,"rush":net if scrim and not attempt else 0.,"sweepY":net if tag=="3" else 0.,"longTD":int(td and net>=25. and not g.returning),"tackle":int(g.contact!=null),"sack":int(drop and g.result.begins_with("SACK")),"opportunity":int(start_down==4 and prior<6 and yards_to_goal+17.<=longest)}
    for key in events:stat[key]=stat.get(key,0)+events[key]
    if g.spent.has("power_break"):counters[g.side]["power"]=counters[g.side].get("power",0)+1
@@ -72,5 +110,5 @@ func run():
    plays+=1
    g.next()
   if g.state!="final" or g.score[0]==g.score[1]:print("INVALID");quit(1);return
-  print("GAME ",JSON.stringify([game,g.score,plays,g.drive,counters,int(OS.get_static_memory_usage()/1048576)]))
+  print("GAME ",JSON.stringify([game,g.score,plays,g.drive,counters,int(OS.get_static_memory_usage()/1048576),athletes]))
  quit()
