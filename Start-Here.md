@@ -1,4 +1,4 @@
-# Streetball 8.5   /   Summer 2003
+# Streetball 8.6   /   Summer 2003
 
 ## First game
 
@@ -10,7 +10,10 @@ You play one team against the computer. Maple Street opens the first game and at
 
 Try **Corner post** first. Press Space to snap, let Benny plant for half a second, then press 2 to find Sarah on the near side. Press and hold D and Shift as she catches it. If her defender is already on her hip, look for Marcus on 1. Watch the defender's cushion instead of waiting until the catch to decide where to run.
 
-## What to try in 8.5
+## What to try in 8.6
+
+- **Watch the rush.** A throw can now be stopped right up to the release event. Get rid of the ball before a free rusher wraps you. Target 4 during the snap to try a quick release to the center.
+- **Jump a route.** On defense, get between the passer and receiver, face the incoming pass, then press E just before it crosses your reach. A high lob may sail over you. Near the destination, F prioritizes a swat.
 
 - **Test the coverage.** With Schoolyard, try Buttonhook to Riley on 1 twice, then look at the underneath defender. If he sinks toward Riley, check Elijah on 3. A defender turning his shoulders toward the quarterback can cut across a low pass. Use the open side or change the timing.
 - **Play through the catch.** Start steering in flight. Tap Q just before a catch to request a spin as soon as you have control. The input expires if the move stays unavailable.
@@ -55,7 +58,7 @@ Press C before the punt arrives to call a fair catch. Otherwise a fielded punt i
 | Special teams | K, P, arrows | Field goal, punt, select specialist. On punt defense C calls a fair catch. |
 | Sweep | Space | The exchange is automatic. Take control of Tommy or Elijah and choose a lane. |
 | Carry | Q, F, E, Space | Spin, stiff arm, dive, hurdle |
-| Pass defense | F | Swat just before arrival when in reach of the landing spot. |
+| Pass defense | E, F | Attempt an interception in the lane with E or swat near arrival with F. |
 | Defend | Tab, F, E | Switch to a nearby defender, wrap, dive. When blocked, tap F to shed once per play. Close contact also tackles. |
 | Look around | C, then left or right | Browse the ten original cards and supplemental ratings. C returns. |
 | Camera | Z | Toggle wide and close views. Use wide for reading routes. |
@@ -105,4 +108,4 @@ This is a local single-player game. The full field is for matches. Marcus’s or
 
 ## Watch and compare
 
-The local development folder includes three silent Godot captures in Media. Open Transitions-8.5.mp4 for the matched drills, Defense-8.5.mp4 for coached reads and Gameplay-8.5.mp4 for regular play. Public source checkouts include stills and test scripts. See RELEASE.md for scope and limitations.
+The Desktop copy includes Media/Streetball-8.5-vs-8.6.mp4. The left and right views start with the same calls and seeds. When one play ends early, its last frame holds. The extended runs are excerpted at nine seconds. See RELEASE.md for known limitations.

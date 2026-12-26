@@ -4,13 +4,13 @@ A five-on-five football game for keyboard. Choose Maple Street or Schoolyard, ca
 
 ![A play from the neighborhood field](Screenshots/Formation.png)
 
-## Play 8.5
+## Play the 8.6 development build
 
 Download the full source tree and extract it. Install the standard [Godot 4.8 editor](https://godotengine.org/download/archive/) for your platform. Import **Game/project.godot** and run the project with F5. Let the first asset import finish. On macOS with Godot.app in Applications or Downloads you can also double-click **Play-Streetball.command**. If macOS blocks a downloaded launcher, use the editor.
 
-Choose a team with the arrows, then press Space to enter and Space to snap. Move with WASD and sprint with Shift. Throw with 1–4. Tab switches defenders. Square up and tap F to reach or E to dive. V before a snap toggles the CPU exhibition. P from the title opens Marcus's practice modes.
+Choose a team with the arrows, then press Space to enter and Space to snap. Move with WASD and sprint with Shift. Throw with 1–4. Tab switches defenders. Square up and tap F to reach or E to dive. During a pass, E plays the ball and F attempts a swat. V before a snap toggles the CPU exhibition. P from the title opens Marcus's practice modes.
 
-[Controls and rules](Start-Here.md) · [Version history and roadmap](CHANGELOG.md) · [8.5 results and limitations](RELEASE.md)
+[Controls and rules](Start-Here.md) · [Version history and roadmap](CHANGELOG.md) · [8.6 status and limitations](RELEASE.md)
 
 ![Reception in a keyboard test](Screenshots/Reception.png)
 
@@ -19,6 +19,12 @@ Choose a team with the arrows, then press Space to enter and Space to snap. Move
 Try Buttonhook twice to the outside receiver. Watch for an underneath defender sinking toward the route, then check the opposite side. A low throw through a defender can be deflected or picked. On a sweep, cut upfield when your blocker has leverage. An assisting defender can now arrive on the open shoulder.
 
 [Match results](Balance.md) · [All ten players](Utilization.csv) · [Rendered benchmarks](Performance.md) · [Verification and remaining issues](RELEASE.md)
+
+## Engineering status
+
+[Investigation and replication](Engineering.md) · [Team totals](Teams.csv) · [Call, direction and situation splits](Splits.csv) · [Explosive plays](Explosives.csv)
+
+The stable release remains 8.5. The 8.6 branch is playable for testing. Existing stills show the earlier neighborhood build.
 
 ## Verify
 

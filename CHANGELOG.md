@@ -1,5 +1,13 @@
 # Version history
 
+## 8.6 · Development candidate
+
+- A fixed 60 Hz football clock, shared pre-movement reads and contact priority on the release tick replace variable integration across paces.
+- Quarterbacks reassess closing lanes and expiring blocks. Targeted centers remain eligible. Kick blocks sample flight at reach entry.
+- Ballistic passes use posed wrist reach, visible coverage and a timed defensive E input. The football no longer steers to a selected winner.
+- A rematch resets the skeletons. Pursuit uses a bounded meeting-point estimate. Two-deep coverage accounts for threats in the flat.
+- Added mirrored pocket fixtures, adversarial scripts, synthetic and displayed timing checks, play-level reporting, a performance gate and public Linux smoke verification.
+
 ## 8.5 · Coverage, movement and recovery
 
 - Each offense leaves a separate, decaying history of observed throws, depth, crossings, runs, keeps and sideline use. Coverage can lean under a repeated route. The safety checks vertical threats first. The previous play selection no longer informs defensive anticipation.
@@ -24,6 +32,6 @@ First preserved Git baseline. Established the neighborhood dimensions after four
 
 ## Roadmap
 
-1. Measure Buttonhook timing and switch routes against human players. Investigate center releases under pressure, quarterback sacks and explosive plays by matchup.
+1. Review CPU scramble scarcity, center checkdowns and free pressure. Retest human counters before adding personality logic.
 2. Test presentation timing with a GPU trace on M2 and M4, including longer games, display refresh changes and cold starts.
 3. Improve ball visibility in traffic, measure head and forearm surfaces during recovery, and test close-view readability with first-time players.
