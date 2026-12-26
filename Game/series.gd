@@ -257,6 +257,9 @@ func set_play(redial=false):
   if scout.book.run>1.4 and rng.randf()<.47:call=2
   elif scout.book.deep>1.35 and down<4 and rng.randf()<.31:call=1
   if last_call[side]==call and rng.randf()<.39:call=posmod(call+rng.randi_range(1,3),4)
+  # Force an earlier decision against a repeated, slow-developing read.
+  # The back and the opposite flat remain legitimate hot routes.
+  if scout.pressure_answer():call=3
  stripe.position.x=line
  marker.position.x=goal
  var a=[[-1.72,0],[-.28,-5],[-.36,3.3] if play==3 else [-.36,4.8],[-1.57,1.53] if play==3 else [-1.57,2],[0,0]]
@@ -808,7 +811,7 @@ func release():
     landing=sideline
     duration=clampf(origin.distance_to(landing)/(11.+6.*q.rating("Arm Strength")),.24,2.45)
   if tactics.thrown_away:scout.see(0,0.,0.,false,false,false)
-  else:scout.see(O.find(pass_to),(landing.x-line)*dir,landing.z,false,false,r.position.z*landing.z<0. or r.v.z*signf(r.position.z)<-2.)
+  else:scout.see(O.find(pass_to),(landing.x-line)*dir,landing.z,false,false,r.position.z*landing.z<0. or r.v.z*signf(r.position.z)<-2.,elapsed)
   if q.v.length()>2.4 and qb==2 or (d>7 and space(landing)<1.6):height=1.54
  defender=-1
  intercepted=false

@@ -10,7 +10,7 @@ var carry=Vector3.ZERO
 var rethink=0.
 func reset():
  books.clear()
- for k in 2:books.append({"targets":[0.,0.,0.,0.,0.],"quick":[0.,0.,0.,0.,0.],"deep":0.,"run":0.,"cross":0.,"edge":0.,"keep":0.,"mark":0})
+ for k in 2:books.append({"targets":[0.,0.,0.,0.,0.],"quick":[0.,0.,0.,0.,0.],"deep":0.,"run":0.,"cross":0.,"edge":0.,"keep":0.,"mark":0,"timed_slot":0,"late_reads":0})
 func align(team):
  book=books[team]
  recorded=false
@@ -23,9 +23,20 @@ func align(team):
  side_bias=signf(book.edge)*smoothstep(1.,2.55,absf(book.edge))
  carry=Vector3.ZERO
  rethink=0.
-func see(slot,depth,z,run,keeper,crossed):
+# Recognize a repeated developing read only after the pass is visible.
+# A sack supplies no new target. A quick answer or run invalidates the read.
+func pressure_answer():
+ return book.late_reads>=2 and marked==book.timed_slot and shade>0.
+
+func see(slot,depth,z,run,keeper,crossed,release_time=0.):
  if recorded:return
  recorded=true
+ if slot>0 and release_time>.95:
+  book.late_reads=book.late_reads+1 if slot==book.timed_slot else 1
+  book.timed_slot=slot
+ elif slot>0 or run or keeper:
+  book.late_reads=0
+  book.timed_slot=0
  for k in ["deep","run","edge","keep","cross"]:book[k]*=.74
  for j in 5:
   book.targets[j]*=.74
