@@ -1,4 +1,4 @@
-# Streetball 8.4   /   Summer 2003
+# Streetball 8.5   /   Summer 2003
 
 ## First game
 
@@ -10,7 +10,7 @@ You play one team against the computer. Maple Street opens the first game and at
 
 Try **Corner post** first. Press Space to snap, let Benny plant for half a second, then press 2 to find Sarah on the near side. Press and hold D and Shift as she catches it. If her defender is already on her hip, look for Marcus on 1. Watch the defender's cushion instead of waiting until the catch to decide where to run.
 
-## What to try in 8.4
+## What to try in 8.5
 
 - **Square up first.** Get in front of the runner, then tap F as you close. The reach lasts about a fifth of a second. If you commit too early you can run past the play. A glancing hit checks the stride. A clean wrap takes both players down.
 - **Escape the outside shoulder.** Try a spin when a defender is reaching from the side. A planted defender is harder to shake. On a break the runner slows and the defender peels away. Keep steering to accelerate again.
@@ -101,4 +101,4 @@ This is a local single-player game. The full field is for matches. Marcus’s or
 
 ## Watch and compare
 
-Open **Media/Contact-8.4.mp4** in the local development folder. The split screen shows matched drills in Godot. The last section slows the action to quarter speed. The public source includes the drill in Tests and stills in Screenshots.
+Open **Media/Contact-8.5.mp4** in the local development folder. The split screen shows matched drills in Godot. The last section slows the action to quarter speed. The public source includes the drill in Tests and stills in Screenshots.

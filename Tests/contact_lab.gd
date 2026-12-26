@@ -94,7 +94,7 @@ func tick():
    h.advance_motion(dt,(r.position-h.position).normalized(),true,Vector3.ZERO,false,true,1.)
   if modern:g.engage.overlay(g,dt)
   g.collisions()
- if g.contact and mode=="help":
+ if g.contact and mode=="help" and (not modern or not ("helper" in g.contact) or not g.contact.helper):
   var h=g.players[helper]
   var away=h.position-(p.position+r.position)*.5
   if away.length()<1.17:h.position+=away.normalized()*dt*1.18

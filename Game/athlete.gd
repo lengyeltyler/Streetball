@@ -129,6 +129,8 @@ func play(clip,rate):
   if clip in ["Walk","Sprint","Secure Run","Fifth Gear","Backpedal"]:fade=.14
   if clip in ["Ready","Ready Defense"]:fade=.21
   if clip=="Hold":fade=.18
+  if clip=="Secure Run" and anim in ["Chest Catch","Interception","Break Tackle"]:fade=.105
+  if clip in ["Quick Pass","Spin Move","Stiff Arm"]:fade=.074
   if clip=="Get Up":fade=.21
   if clip in ["Dive","Goal Line Reach","Diving Tackle","Diving Catch"]:fade=.075
   # Godot scales the crossfade clock with speed_scale as well as the
@@ -216,6 +218,8 @@ func advance_motion(dt,axis,run,focus,carrying,defending,bonus):
   var gap=v.distance_to(target)
   if act=="" and gap<1.05:
    force*=lerpf(.34,1.,smoothstep(0,1.05,gap))
+  if response>1. and act=="" and not braking:
+   force*=1.+.16*(1.-smoothstep(.05,1.85,v.length()))
   v=v.move_toward(target,dt*force*response)
  if run and v.length()>4:
   energy=maxf(0,energy-dt*(.28-.16*rating("Stamina")))
@@ -299,7 +303,6 @@ func advance_motion(dt,axis,run,focus,carrying,defending,bonus):
   # Global IK transforms must never compound scale on unkeyed joints.
   for j in [1,2,3,4,11,12,13,14,30,31,32,33]:
    sk.set_bone_pose_scale(j,Vector3.ONE)
- sk.force_update_all_bone_transforms()
  stride.apply(self,dt)
  # Calm the head during weight transfer, without changing either hand.
  if act=="":
@@ -309,7 +312,6 @@ func advance_motion(dt,axis,run,focus,carrying,defending,bonus):
   var head=sk.get_bone_global_pose(neck)
   head.basis=Basis.from_euler(Vector3(.018*breath_wave,sight,.078*strain-.036*plant*strain))*head.basis
   sk.set_bone_global_pose(neck,head)
-  sk.force_update_all_bone_transforms()
  if not profile.is_empty():posture.apply(self,dt)
  expression(dt,anim,idle_time,dt==0.)
  if tag.visible:tag.position.y=maxf(1.72,bone("Head").y+.79)

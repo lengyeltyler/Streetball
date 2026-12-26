@@ -49,6 +49,8 @@ var goal=0.
 var play=0
 var call=0
 var last=[-1,-1]
+var coverage=preload("res://coverage.gd").new()
+var scout=preload("res://scout.gd").new()
 var repeat=false
 var O
 var D
@@ -116,6 +118,7 @@ var catch_rotation=Quaternion.IDENTITY
 var contest_by=-1
 
 func _ready():
+ Input.use_accumulated_input=false
  rng.randomize()
  var book=JSON.parse_string(FileAccess.get_file_as_string("res://Marcus-Playbook.json"))
  var roster=JSON.parse_string(FileAccess.get_file_as_string("res://Roster.json"))
@@ -158,6 +161,7 @@ func _ready():
  if OS.get_cmdline_user_args().size() and OS.get_cmdline_user_args()[0] in ["baseline","candidate","native","followup"]:add_child(preload("res://trial.gd").new())
 
 func reset_series(first_team=0):
+ scout.reset()
  incoming=null
  opener=first_team
  score=[0,0]
@@ -199,6 +203,8 @@ func set_play(redial=false):
  stripe.show()
  marker.show()
  tactics.reset()
+ scout.align(side)
+ coverage.reset()
  pressure_level=0.
  route_adjust=ZERO
  target_bias=0.
@@ -237,8 +243,8 @@ func set_play(redial=false):
   call=rng.randi_range(0,3)
   if down>=3 and rng.randf()<.54:call=1 if absf(goal-line)>4. else rng.randi_range(2,3)
   # Use the previous snap, never the human play selection.
-  if last[side]==3 and rng.randf()<.47:call=2
-  elif last_target[side] in [1,2] and down<4 and rng.randf()<.31:call=1
+  if scout.book.run>1.4 and rng.randf()<.47:call=2
+  elif scout.book.deep>1.35 and down<4 and rng.randf()<.31:call=1
   if last_call[side]==call and rng.randf()<.39:call=posmod(call+rng.randi_range(1,3),4)
  stripe.position.x=line
  marker.position.x=goal
@@ -253,6 +259,11 @@ func set_play(redial=false):
    var v=a[j] if k==0 else b[j]
    var p=players[(O if k==0 else D)[j]]
    var spot=point(v[0],v[1]*flank*(1.38 if absf(v[1])>3. else 1.))
+   if k==1 and not returning:
+    if j==0:
+     spot.z+=scout.side_bias*.87
+     spot.x+=dir*(.73*smoothstep(1.,2.6,scout.book.deep)-.68*smoothstep(1.,2.6,scout.book.keep))
+    if j in [1,2] and j==scout.marked:spot.x+=dir*scout.shade*.52
    spot.x=clampf(spot.x,-Grid.BACK+.6,Grid.BACK-.6)
    p.reset_to(spot,Vector3.RIGHT*dir*(1 if k==0 else -1))
    p.idle_time=p.num*.317
@@ -293,7 +304,7 @@ func snap():
   return
  state="snap"
  last_call[side]=call
- last_sweep=last[side]==3
+ last_sweep=scout.book.run>1.36
  repeat=last[side]==play
  fixed_read=last_target[side] if repeat else -1
  last_target[side]=-1
@@ -330,10 +341,10 @@ func exchange(reason,x):
 func start_return(index,reason):
  var old_air=ball.position
  switch_origin=cam.global_transform
- switch_time=.46 if kick.active else .14
+ switch_time=.46 if kick.active else .28
  kick.reset()
  returning=true
- sight=players[index].position
+ sight=sight.lerp(players[index].position,.32)
  side=1-side
  dir=-dir
  var temp=O
@@ -369,6 +380,8 @@ func start_return(index,reason):
 
 func whistle(reason,spot,loss=false,points=0):
  if state in ["dead","final"]:return
+ if state=="live" and not returning and not kick.active and not scout.recorded:
+  scout.see(0,0.,players[held].position.z,held!=qb,held==qb and committed,false)
  state="dead"
  dead=0.
  result=reason
@@ -482,20 +495,22 @@ func _unhandled_key_input(e):
    var aim=goal_pos if state=="air" else goal_pos+players[held].v*.24
    var d=(player.position+player.v*.14).distance_to(aim)
    d+=.46*(1.-player.face.dot((aim-player.position).normalized()))
-   if player.cooldown>.65:d+=2.
+   if player.cooldown>.65 or engage.beaten.has(i):d+=2.4
    if i!=control and d<best and not blocked.has(i) and players[i].act not in ["Diving Tackle","Get Up"]:
     pick=i
     best=d
-  if control!=pick:action=0
+  if control!=pick:
+   action=0
+   action_left=0.
   control=pick
  if user==side and key>=KEY_1 and key<=KEY_4 and state in ["snap","live"] and play!=3:
   if held!=qb and state=="live":return
   pass_kind=2 if Input.is_key_pressed(KEY_L) else (0 if Input.is_key_pressed(KEY_B) else 1)
   queued=key-KEY_1
   queue_time=.38
- if key in [KEY_Q,KEY_E,KEY_F,KEY_SPACE]:
+ if key in [KEY_Q,KEY_E,KEY_F,KEY_SPACE] and state in ["live","air","snap"]:
   action=key
-  action_left=.19
+  action_left=.24 if state=="air" and side==user else .19
 
 func toward(delta):
  return Vector3(delta.x,0,delta.z).limit_length(1.)
@@ -537,11 +552,14 @@ func protection_time():
 func attack(i):
  var p=players[i]
  if held==i:
-  if play==3 and held==O[3] and elapsed<1.44:
-   # Stretch to the edge, then plant upfield under the outside block.
-   var wide=p.position.z*flank
-   var angle=lerpf(1.35,.025,smoothstep(2.5,4.4,wide))
-   return Vector3(dir,0,angle*flank).normalized()
+  if play==3 and held==O[3] and elapsed<1.77 and not returning:
+   if elapsed>.92 and space(p.position)<1.28 and not spent.has("cpu") and p.act=="" and p.rating("Elusiveness")>.78 and absf(p.v.z)>1.75:
+    spent.cpu=true
+    p.start("Spin Move",1.37)
+   # Finish the exchange behind the lead blocker before committing to a cut.
+   var stretch=Vector3(dir,0,flank*lerpf(1.36,.05,smoothstep(2.5,4.4,p.position.z*flank))).normalized()
+   var read=smoothstep(.49,1.17,elapsed)*(.42+.35*p.rating("Awareness"))
+   return stretch.lerp(scout.lane(self,p),read).normalized()
   if i==qb and pass_to>=0:return ZERO
   if i==qb and pass_to<0 and play!=3 and (p.position.x-line)*dir<0 and elapsed<2.15:
    return tactics.pocket(self,p)
@@ -583,31 +601,39 @@ func guard(i):
   var reacting=air>.06+.21*(1.-p.rating("Awareness"))
   if not reacting:return toward(p.v)
   if play==3:return toward(p.v)
-  if j==0 and lane>0 and p.position.distance_to(landing)>1.48:
-   return toward(landing+Vector3(3.65*dir,0,-landing.z*.085)-p.position)
+  var read=coverage.track(self,p)
+  if j==0 and lane>0 and p.position.distance_to(read)>1.48:
+   return toward(read+Vector3(3.65*dir,0,-read.z*.085)-p.position)
   # The closest chaser plays the ball. The next fits outside the catch.
-  if lane==0 or p.position.distance_to(landing)<1.3:return toward((landing-p.position)*2.)
-  if lane==1:return toward(landing+Vector3(2.1*dir,0,clampf(p.position.z-landing.z,-.78,.78))-p.position)
+  if lane==0 or p.position.distance_to(read)<1.3:return toward((read-p.position)*2.)
+  if lane==1:return toward(read+Vector3(2.1*dir,0,clampf(p.position.z-read.z,-.78,.78))-p.position)
   var span=2.45 if lane%2==0 else -2.45
-  return toward(landing+Vector3(dir*2.1,0,span)-p.position)
+  return toward(read+Vector3(dir*2.1,0,span)-p.position)
  if held!=qb or committed or rush:
   if held==qb and rush and not committed:
    # Allow the center an eligible release before a normal rush.
-   var delay=(.22 if call==3 else .89)+.22*(1.-p.rating("Awareness"))
+   var delay=(.20 if call==3 else .81)+.22*(1.-p.rating("Awareness"))
    if r.act=="Hand Off":delay=minf(delay,.54)
+   if scout.book.keep>1.4 and j==4:delay-=.08
    if elapsed<delay:return toward(point(1.32 if j==4 else 2.,0. if j==4 else 1.75*flank)-p.position)
   var dist=r.position.distance_to(p.position)
   var aim=r.position+r.v*minf(1.24,dist*.134)*p.rating("Pursuit")
   var rank_id=rush_rank.find(i)
+  if held!=qb and rank_id==1 and dist>2.45 and (p.position.x-r.position.x)*dir>.55 and absf(r.v.z)>2.6:
+   var edge=r.position+Vector3(dir*clampf(r.v.x*dir*.4+.9,.95,3.4),0.,r.v.z*.35+signf(r.v.z)*.42)
+   edge.z=clampf(edge.z,-Grid.W+.35,Grid.W-.35)
+   return toward(edge-p.position)
   if (j==0 or (returning and j==4)) and rank_id>0 and dist>3.3 and (p.position.x-r.position.x)*dir>1.25:
    var pursuit=clampf(dist*.128,.35,1.0)
    var cut=r.position+r.v*pursuit
    cut.x+=dir*(1.23+minf(1.85,maxf(0.,r.v.x*dir)*.25))
    cut.z=clampf(cut.z,-Grid.W+.35,Grid.W-.35)
    return toward(cut-p.position)
+  if scout.book.keep>1.4 and held==qb and committed and rank_id==1:
+   aim.z+=signf(r.position.z+.001)*.88
   if last_sweep and held==O[3] and elapsed<1.6 and j==0 and rank_id>0 and dist>3.5:
    return toward(r.position+Vector3(2.65*dir,0,flank*clampf(4.4-r.position.z*flank,0.,2.5))-p.position)
-  if play==3 and held==O[3] and elapsed<1.22 and j==3:
+  if held==O[3] and elapsed<1.22 and j==3:
    aim.z+=flank*(1.68 if last_sweep else 1.22)
    aim.x+=dir*.44
   if rank_id==0 and dist<2.65:
@@ -627,12 +653,12 @@ func guard(i):
    var cap=center.position+center.v*.21+Vector3.RIGHT*dir*1.54
    cap.x=clampf(cap.x,-Grid.BACK+.45,Grid.BACK-.45)
    return toward(cap-p.position)
-  if repeat and i==4 and fixed_read>0 and fixed_read!=4 and elapsed<1.26:
-   # Diego shades the previous target but keeps the play in front of him.
-   var shade=players[O[fixed_read]]
+  if scout.shade>.05 and elapsed<1.66 and call!=3:
+   var shade=players[O[scout.marked]]
    var depth=clampf((shade.position.x-line)*dir+1.92,3.65,10.)
-   return toward(point(depth,shade.position.z*.77)-p.position)
-  var middle=point(minf(9,4+elapsed*2.6),r.position.z*.55)
+   var leverage=lerpf(.18,.72,scout.shade)
+   return toward(point(depth+.76,shade.position.z*leverage)-p.position)
+  var middle=point(minf(9,4+elapsed*2.6),r.position.z*.55+scout.side_bias*.8)
   if call==3:
    # The blitz leaves the center and back with no dedicated underneath help.
    # Split their stems until one clears the rush, then defend over the top.
@@ -659,6 +685,8 @@ func guard(i):
  if call!=3 and j==3 and r.act=="Hand Off" and held==qb:
   return toward(point(1.4,mark.position.z+signf(mark.position.z)*1.1)-p.position)
  var cushion=.24 if call==2 else .87
+ if j==scout.marked:
+  cushion+=scout.shade*(.4 if mark.v.x*dir>2. else -.18)
  var anticipate=.09+.15*p.rating("Coverage")
  return toward((mark.position+mark.v*anticipate+Vector3.RIGHT*dir*cushion-p.position)*1.9)
 
@@ -700,7 +728,7 @@ func pass_time(r,origin):
  return clampf(origin.distance_to(projected)/velocity,.24,2.45)
 
 func release():
- last_target[side]=O.find(pass_to)
+ last_target[side]=O.find(pass_to) if play!=3 else -1
  var q=players[qb]
  var r=players[pass_to]
  launch=q.socket()
@@ -724,6 +752,7 @@ func release():
   var limit=Grid.Y*(12.+24.*q.rating("Arm Strength"))*[.76,.93,1.][release_kind]
   var origin=Vector3(launch.x,0,launch.z)
   landing=origin+(landing-origin).limit_length(limit)
+  scout.see(O.find(pass_to),(landing.x-line)*dir,landing.z,false,false,r.position.z*landing.z<0. or r.v.z*signf(r.position.z)<-2.)
   if q.v.length()>2.4 and qb==2 or (d>7 and space(landing)<1.6):height=1.54
  check_contest=false
  defender=-1
@@ -766,24 +795,23 @@ func flight(dt):
    var here=ball.position-db.position
    if here.y>1.6 or Vector2(here.x,here.z).length()>.45:continue
    spent["lane"+str(i)]=true
-   if db.face.dot((launch-db.position).normalized())<.2:continue
-   if rng.randf()<db.rating("Coverage")*.69:
+   var view=db.face.dot((launch-db.position).normalized())
+   if view<.1:continue
+   var lateral=Vector2(here.x,here.z).length()
+   if view>.45 and lateral<.31 and here.y<1.31 and db.rating("Interception")+.24*view>lateral+.51:
+    db.start("Interception",1.9)
+    coverage.decision="lane pick"
+    start_return(i,"PICK")
+    return
+   if lateral<.22+.25*db.rating("Coverage"):
     db.start("Pass Swat",1.9)
+    coverage.decision="lane swat"
     landing=db.position
     whistle("BROKEN UP",line)
     return
- if not check_contest and duration-air<.245:
+ if not check_contest and duration-air<.188 and air>.085:
   check_contest=true
-  for i in D:
-   if play==3 or blocked.has(i) or i==contest_by:continue
-   var p=players[i]
-   var gap=(p.position+p.v*(duration-air)*.74).distance_to(landing)
-   if gap<.82 and (not high or gap<.45) and rng.randf()<.55*p.rating("Coverage")*(1.2-.65*r.rating("Contested Catch")):
-    defender=i
-    var inside=(p.position-r.position).dot((launch-r.position).normalized())>-.18
-    intercepted=inside and gap<.58 and rng.randf()<.62*p.rating("Interception")
-    p.start("Interception" if intercepted else "Pass Swat",1.9)
-    break
+  if play!=3:coverage.compete(self,r,high)
  if contest_by>=0 and duration-air<.245 and defender<0:
   var challenger=players[contest_by]
   var gap=(challenger.position+challenger.v*(duration-air)*.52).distance_to(landing)
@@ -816,13 +844,13 @@ func flight(dt):
   players[defender].act=""
   defender=-1
  if defender>=0:
-  if intercepted:
-   start_return(defender,"PICK")
-  else:whistle("BROKEN UP",line)
+  coverage.resolve(self)
   return
  if r.position.distance_to(landing)>radius:
+  coverage.decision="incomplete"
   whistle("INCOMPLETE",line)
   return
+ coverage.decision="catch" if play!=3 else "exchange"
  secure(pass_to)
  if high and held==1:note("Garage Grab")
  else:note(r.profile.name,.66)
@@ -836,6 +864,7 @@ func flight(dt):
 func command(p,def):
  if action==0 or p.cooldown>0 or p.act in ["Get Up","Diving Tackle","Goal Line Reach","Hurdle"]:return
  if not def and (state!="live" or pass_to>=0 or (play==3 and held==qb)):return
+ if not def and (held!=control or p.act in ["Spin Move","Stiff Arm","Break Tackle"]):return
  if def and action not in [KEY_E,KEY_F]:return
  if def:
   if state=="air" and play!=3 and action==KEY_F:
@@ -861,8 +890,8 @@ func plan_lanes():
  for actor in range(10):
   if not blocked.has(actor) and spent.has(actor) and elapsed>spent[actor]:spent.erase(actor)
  # Assign one lead blocker per threat and keep secondary defenders in pursuit lanes.
- var previous_marks=assignments.duplicate()
- assignments.clear()
+ var previous_marks=assignments
+ assignments={} if not assignments.is_empty() else assignments
  rush_rank.clear()
  if held==qb and not committed and state!="air":return
  var focus=players[pass_to] if state=="air" else players[held]
@@ -908,11 +937,12 @@ func move_all(dt):
   else:
    axis=guard(i) if def else attack(i)
    if def:pace=.86+.11*p.rating("Defense")
+   if def and state=="live" and held!=qb and (p.position.x-players[held].position.x)*dir<0.:pace=1.
    if def and state=="air":pace*=1.+.055*p.rating("Awareness")
    if i==9 and not def and elapsed<.7:pace=1.14
   if def and not human and not blocked.has(i):
-   if state=="air" and play!=3 and p.position.distance_to(landing)<2.12:
-    focus=toward(players[pass_to].position.lerp(launch,.07)-p.position)
+   if state=="air" and play!=3 and air>.06+.21*(1.-p.rating("Awareness")) and p.position.distance_to(landing)<2.12:
+    focus=toward(ball.position.lerp(launch,.38)-p.position)
    elif state=="live" and held!=qb and p.position.distance_to(players[held].position)<1.85:
     focus=toward(players[held].position-p.position)
   if def and not human and state=="live" and (held!=qb or committed or (i==D[4] or (call==3 and i==D[3])) and elapsed>.59) and catch_grace<=0. and p.act=="" and p.cooldown<=0. and not blocked.has(i) and (rush_rank.find(i)==0 or (held==qb and not committed)):
@@ -972,7 +1002,7 @@ func move_all(dt):
 
 func collisions():
  for i in O:
-  if i==held or i==pass_to or (i==qb and play!=3 and not returning) or spent.has(i):continue
+  if i==held or (state=="air" and i==pass_to) or (i==qb and play!=3 and not returning) or spent.has(i):continue
   if held==qb and not committed and play!=3 and (i!=O[4] or elapsed>protection_time()):continue
   var b=players[i]
   for j in D:
@@ -1113,6 +1143,7 @@ func collisions():
     continue
    contact=preload("res://contact.gd").new()
    contact.begin(r,p,dive)
+   contact.invite(self)
    engage.reset()
    engage.last="wrap"
    engage.serial+=1
@@ -1128,7 +1159,7 @@ func collisions():
    var b=players[j]
    var diff=a.position-b.position
    var d2=diff.length_squared()
-   if d2>=1.:continue
+   if d2>=.385:continue
    var gap=sqrt(d2)
    var separation=.565
    if blocked.get(i,-1)==j:separation=.62
@@ -1195,7 +1226,7 @@ func _physics_process(dt):
     contact.recover(dt)
     var center=(contact.runner.position+contact.defender.position)*.5
     for bystander in players:
-     if bystander in [contact.runner,contact.defender]:continue
+     if bystander==contact.runner or bystander==contact.defender or bystander==contact.helper:continue
      var gap=bystander.position-center
      var clear=1.17+.36*absf(gap.normalized().dot(contact.normal))
      if gap.length()<clear:
@@ -1294,7 +1325,7 @@ func broadcast(dt):
  if state=="dead" and contact:
   var framing=smoothstep(0.,.86,dead)
   target=target.lerp((contact.runner.position+contact.defender.position)*.5+Vector3.UP*.59,framing)
-  offset=offset.lerp(Vector3(0,3.98,5.62),framing)
+  offset=offset.lerp(Vector3(0,4.67,6.27) if contact.helper else Vector3(0,3.98,5.62),framing)
  angle_bias=target_bias if instant else lerpf(angle_bias,target_bias,1.-exp(-dt*3.))
  offset=offset.rotated(Vector3.UP,angle_bias*lens)
  cam.position=target+offset

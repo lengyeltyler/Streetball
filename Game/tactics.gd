@@ -108,7 +108,7 @@ func pocket(g,p):
 func zone(g,j,p):
  var deep=j in [1,2]
  var half=(-1 if j in [0,1] else 1)*g.flank
- var base=9.2 if deep else 2.45
+ var base=9.2 if deep else 2.45-.56*smoothstep(1.,2.5,g.scout.book.cross)
  var anchor=g.point(base,half*(5.5 if deep else 3.))
  var target=anchor
  var high=-INF
@@ -120,6 +120,7 @@ func zone(g,j,p):
   var depth=(pos.x-g.line)*g.dir
   if pos.z*half<-.28 or depth<-.8:continue
   var value=depth if deep else -absf(depth-2.12)
+  if k+1==g.scout.marked:value+=g.scout.shade*.86
   value-=absf(pos.z-anchor.z)*.21
   if value<high:continue
   high=value

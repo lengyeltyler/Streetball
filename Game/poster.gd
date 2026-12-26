@@ -66,4 +66,4 @@ func _draw():
  label("T   "+g.SPEED_NAMES[g.speed_index]+" pace",562,706,16,CREAM)
  label("Z   "+("Close" if g.close_view else "Wide")+" camera",764,706,16,CREAM)
  label("N   Sound "+("on" if g.sounds.sound_on else "off"),966,706,16,CREAM)
- label("V.  8.4",1173,706,15,ink)
+ label("V.  8.5",1173,706,15,ink)
