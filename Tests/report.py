@@ -44,6 +44,9 @@ def caught(r):
     return r["event"] == "catch"
 def sacked(r):
     return r["result"].startswith("SACK")
+def pass_safety(r):
+    return r["play"] in ("0","1","2") and r["result"].startswith("SAFETY") and r["wind"]>=0 and r["target"]<0
+
 def long_td(r):
     return r["yards"] >= 25 and r["result"].startswith("TOUCHDOWN")
 def stats(group):
@@ -54,7 +57,7 @@ def stats(group):
     catches = sum(map(caught, throws))
     return dict(snaps=len(group), dropbacks=len(passes), throws=len(throws), catches=catches,
                 completion_pct=pct(catches,len(throws)), sacks=sacks, sack_pct=pct(sacks,len(passes)),
-                pressure=len(pressure), pressure_pct=pct(len(pressure),len(passes)),
+                pass_safeties=sum(map(pass_safety,passes)), pressure=len(pressure), pressure_pct=pct(len(pressure),len(passes)),
                 sack_on_pressure_pct=pct(sum(map(sacked,pressure)),len(pressure)),
                 pressure_s=avg(r["pressure"] for r in pressure), release_s=avg(r["release"] for r in throws),
                 free_pressure=sum(r["free"] for r in pressure),
@@ -92,7 +95,7 @@ for team in range(2):
                               yac=avg(r["yac"] for r in long if caught(r)),
                               broken=sum(r["broke"] for r in long),
                               beaten=sum(bool(r["misses"]) for r in long),
-                              no_deep_help=sum(r["ahead"]==0 for r in long if caught(r) and "ahead" in r),
+                              no_deep_help=sum(r["ahead"]==0 for r in long if caught(r) and "ahead" in r) if kind=="pass" and any("ahead" in r for r in long) else "",
                               scorers=" | ".join(f"{names[n]} {v}" for n,v in sorted(Counter(r["carrier"] for r in long).items()))))
 players=[]
 for i,name in enumerate(names):
@@ -101,6 +104,12 @@ for i,name in enumerate(names):
         c.update(game[6][i])
     t=[r for r in rows if r["target"]==i]
     assert c["targets"]==len(t) and c["rec"]==sum(map(caught,t))
+    # Earlier logs counted a passer tackled during windup in his own end
+    # zone as a carry. Rebuild rushing totals directly from play outcomes.
+    carries=[r for r in rows if r["carrier"]==i and r["play"] in plays and
+             r["target"]<0 and not r["return"] and not sacked(r) and not pass_safety(r)]
+    c["carries"]=len(carries)
+    c["rushing"]=sum(r["yards"] for r in carries)
     players.append(dict(team=teams[i//5],athlete=name,throws=summary[i//5]["throws"] if i in (2,7) else 0,
                         opportunities=len(t)+c["carries"],targets=len(t),catches=c["rec"],runs=c["carries"],
                         mean_depth_yd=avg(r["depth"] for r in t),release_space_m=avg(r["separation"] for r in t),

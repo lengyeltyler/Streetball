@@ -116,7 +116,7 @@ func run():
    if caught and carried>=0:
     add(carried,"rec")
     add(carried,"receiving",net)
-   elif scrim and not attempt and not g.returning and not g.result.begins_with("SACK"):
+   elif scrim and not attempt and not g.returning and not g.result.begins_with("SACK") and not (drop and g.result.begins_with("SAFETY") and row.wind>=0.):
     add(g.held,"carries")
     add(g.held,"rushing",net)
    if g.contact:
