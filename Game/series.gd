@@ -212,6 +212,7 @@ func set_play(redial=false):
  stripe.show()
  marker.show()
  tactics.reset()
+ engage.contacts.clear()
  scout.align(side)
  coverage.reset()
  if not redial:coverage.align(paired_seed if paired_seed>=0 else rng.seed,drive,recap.size())
@@ -564,7 +565,7 @@ func attack(i):
  var p=players[i]
  if held==i:
   if play==3 and held==O[3] and elapsed<1.77 and not returning:
-   if elapsed>.75 and space(p.position)<1.28 and not spent.has("cpu") and p.act=="" and p.rating("Elusiveness")>.78 and absf(p.v.z)>1.75:
+   if not spent.has("cpu") and p.act=="" and p.rating("Elusiveness")>.78 and absf(p.v.z)>1.75 and engage.anticipate(self,p,"Spin Move"):
     spent.cpu=true
     p.start("Spin Move",1.37)
    # Finish the exchange behind the lead blocker before committing to a cut.
@@ -574,10 +575,10 @@ func attack(i):
   if i==qb and pass_to>=0:return ZERO
   if i==qb and pass_to<0 and play!=3 and not committed:
    return tactics.pocket(self,p)
-  if space(p.position)<1.62 and not spent.has("cpu"):
-   spent.cpu=true
-   if i!=3 and p.act=="":
-    var move="Spin Move" if i==8 or (p.rating("Elusiveness")>.83 and p.rating("Power")<.65) else "Stiff Arm"
+  if not spent.has("cpu") and p.signature!="Freight Train" and p.act=="":
+   var move="Spin Move" if p.signature=="Vanishing Act" or (p.rating("Elusiveness")>.83 and p.rating("Power")<.65) else "Stiff Arm"
+   if engage.anticipate(self,p,move):
+    spent.cpu=true
     p.start(move,1.37)
   return open_lane(p)
  if play==3 and i==O[3] and held==qb and state!="air":
@@ -1150,10 +1151,6 @@ func collisions():
    if dive and square<.27:continue
    if (dive or wrap) and square>.18:
     reach=(.72+.14*p.rating("Diving") if dive else .606+.094*p.rating("Tackling"))
-    var closing=(p.v-r.v).dot(gap.normalized())
-    if gap.length()>reach and gap.length()<reach+.085 and closing<=0.:
-     engage.break_free(self,r,p,true)
-     continue
    if wrap and absf(square)<=.28 and gap.length()<=.72:
     engage.break_free(self,r,p,true)
     continue
@@ -1164,38 +1161,9 @@ func collisions():
     var closing=(p.v-r.v).dot(gap.normalized())
     if closing<-.8 and square<.32:reach*=.64
    if gap.length()>reach or (p.act=="Diving Tackle" and not dive):continue
-   var train=held==3 and r.straight>.24 and not spent.has("train")
-   var timing=r.age>.055 and r.age<.52
-   var planted=square>.76 and not dive and p.v.dot(gap.normalized())>-.28
-   var leverage=r.rating("Elusiveness")+.06
-   if r.act=="Stiff Arm":leverage=.64*r.rating("Power")+.36*r.rating("Balance")+.12
-   if r.act=="Hurdle" and not dive:leverage-=.32
-   if planted:leverage-=.26
-   var impact=clampf((p.v-r.v).dot(gap.normalized())/9.,0.,1.)
-   leverage+=.24*(r.rating("Power")-p.rating("Power"))-.11*impact+.06*r.rating("Balance")
-   if held==8 and r.act=="Spin Move":leverage+=.07
-   if dive and r.act=="Hurdle" and timing:leverage+=.23
-   var slip=r.act in ["Spin Move","Stiff Arm","Hurdle"] and timing and not spent.has("slip") and leverage>p.rating("Tackling")
-   # A clean wrap can still hold against a better runner. Glancing hits
-   # give the same athlete a larger chance to escape without a team bonus.
-   if slip:
-    var advantage=leverage-p.rating("Tackling")
-    var chance=clampf(.28+.44*advantage+.18*(1.-square)-.14*impact-(.16 if planted else 0.),.18,.79)
-    slip=rng.randf()<chance
-   if train:
-    # A square, planted defender can stop a power runner. A glancing hit
-    # favors Freight Train at full stride.
-    var force=r.rating("Power")+.16*r.rating("Balance")
-    var stop=p.rating("Tackling")+.19*p.rating("Power")+.11*impact
-    train=rng.randf()<clampf((.59 if planted else .82)+.51*(force-stop)-.12*impact,.28,.94)
-    if not train:spent.train=true
-   if train or slip:
-    r.v*=clampf(.83+.12*r.rating("Balance")-.14*impact,.68,.96)
-    spent["train" if train else "slip"]=true
-    if train:
-     spent.power_break=true
-     r.start("Break Tackle",1.55)
-    note(r.profile.ability if train or held==8 else "Missed tackle")
+   var escape=engage.escape(self,r,p,gap.normalized(),square,dive)
+   if escape!="":
+    note(escape)
     engage.break_free(self,r,p,false)
     continue
    contact=preload("res://contact.gd").new()

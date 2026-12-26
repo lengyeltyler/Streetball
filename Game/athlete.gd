@@ -31,6 +31,7 @@ var sight=0.0
 var recovering=0.0
 var grounded_pose=[]
 var dive_grip=Vector3.ZERO
+var recovery_hand="Hand.R"
 var gait_mix=1.0
 var stride=preload("res://stride.gd").new()
 
@@ -120,6 +121,12 @@ func start(clip,rate=1.0):
   dive_speed=clampf(v.dot(face)+.7,2.45+rating("Diving"),4.15+2.55*rating("Diving"))
  # The animation player cannot crossfade from a manually posed skeleton.
  grounded_pose.clear()
+ if clip=="Get Up":
+  # Contact can finish with either wrist on the ball. Carry that grip
+  # through the unkeyed recovery instead of transferring across the chest.
+  var at=socket()
+  recovery_hand="Hand.L" if at.distance_squared_to(bone("Hand.L"))<at.distance_squared_to(bone("Hand.R")) else "Hand.R"
+  dive_grip=at-(bone(recovery_hand)+face*.09+Vector3.UP*.04)
  if clip=="Get Up" and act=="Down":
   for j in sk.get_bone_count():grounded_pose.append(sk.get_bone_pose(j))
  act=clip
@@ -137,7 +144,7 @@ func play(clip,rate):
   if clip=="Hold":fade=.18
   if clip=="Secure Run" and anim in ["Chest Catch","Interception","Break Tackle"]:fade=.105
   if clip in ["Quick Pass","Spin Move","Stiff Arm"]:fade=.074
-  if clip=="Get Up":fade=.21
+  if clip=="Get Up":fade=.21 if grounded_pose.is_empty() else 0.
   if clip in ["Dive","Goal Line Reach","Diving Tackle","Diving Catch"]:fade=.075
   # Godot scales the crossfade clock with speed_scale as well as the
   # clip. Preserve the launch blend even at high first-step cadence.
@@ -159,9 +166,13 @@ func socket():
  # No ball track in Get Up. Keep the grip on the reaching hand until
  # the running clip has blended back in, even when the track goes to zero.
  if act=="Get Up" or recovering>0:
-  var grip=bone("Hand.R")+face*.09+Vector3.UP*.04
+  var grip=bone(recovery_hand)+face*.09+Vector3.UP*.04
   if act=="Get Up":return grip+dive_grip*(1.-smoothstep(0,.12,age))
-  return grip.lerp(b,smoothstep(.02,.14,.14-recovering))
+  # The clip's unkeyed ball track starts near the root. Let it take
+  # over only as it returns to the carrying hand.
+  var wrist=bone(recovery_hand)
+  var socket_offset=(b-wrist).limit_length(.16)
+  return grip.lerp(wrist+socket_offset,smoothstep(.02,.14,.14-recovering))
  if anim=="Secure Run" and b.y>.1:return b
  if act in ["Chest Catch","Interception","Receive Snap","Jump Catch","Diving Catch"] and age<event:
   var hands=(bone("Hand.L")+bone("Hand.R"))*.5
@@ -179,7 +190,6 @@ func advance_motion(dt,axis,run,focus,carrying,defending,bonus):
  age+=dt
  if act!="" and age>=length:
   if act in ["Dive","Diving Tackle","Diving Catch","Goal Line Reach"]:
-   dive_grip=socket()-(bone("Hand.R")+face*.09+Vector3.UP*.04)
    start("Get Up",.8+.45*rating("Recovery"))
   else:
    if act=="Get Up" and carrying:recovering=.14

@@ -242,7 +242,6 @@ func recover(dt):
  for a in [defender,runner,helper]:
   if not a:continue
   if a.act!="Down" or rest<.10+(.09 if a==runner else 0.)+.09*(1.-a.rating("Recovery")):continue
-  a.dive_grip=a.socket()-(a.bone("Hand.R")+a.face*.09+Vector3.UP*.04)
   a.start("Get Up",1.02+.43*a.rating("Recovery"))
 
 # A second shoulder may join the existing tackle on the open side.

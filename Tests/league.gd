@@ -143,6 +143,8 @@ func run():
     if net<=0 and not g.returning:add(db,"stops")
     if g.contact.helper:add(g.contact.helper.num,"assists")
    if args.has("rows"):
+    row.contacts=g.engage.contacts
+    row.helper=g.contact.helper.num if g.contact and g.contact.helper else -1
     if catch_x!=null:row.yac=net-(catch_x*angle-faced)/g.Grid.Y
     row.merge({"result":g.result,"event":g.coverage.decision,"yards":net,"carrier":g.held,"return":g.returning,"return_yd":g.gain/g.Grid.Y if g.returning else 0.,"misses":lost.keys(),"blocks":links,"broke":g.spent.has("power_break") or g.spent.has("slip"),"scramble":g.tactics.scramble,"finish":g.elapsed,"escape":g.committed and not g.returning,"type":g.coverage.style if "style" in g.coverage else ""})
     print("ROW ",JSON.stringify(row))
