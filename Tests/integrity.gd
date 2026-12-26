@@ -45,7 +45,7 @@ func run():
   g.air=.99
   g.players[g.pass_to].reset_to(Vector3(1.43,0,0),Vector3.RIGHT)
   g.flight(.02)
-  check(g.state=="dead","unreachable high pass")
+  check(g.state=="dead" and g.result.begins_with("INCOMPLETE") and not g.returning,"unreachable high pass")
   g.set_play(true)
   g.state="air"
   g.held=g.qb

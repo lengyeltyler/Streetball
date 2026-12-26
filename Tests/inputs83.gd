@@ -4,6 +4,7 @@ func run():
  root.add_child(g)
  g.set_physics_process(false)
  g.sounds.sound_on=false
+ g.paired_seed=8282
  await process_frame
  tap(KEY_SPACE)
  for team in 2:

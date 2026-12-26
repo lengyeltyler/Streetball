@@ -569,7 +569,7 @@ func attack(i):
    var read=smoothstep(.53,1.08,elapsed)*(.53+.32*p.rating("Awareness"))
    return stretch.lerp(scout.lane(self,p),read).normalized()
   if i==qb and pass_to>=0:return ZERO
-  if i==qb and pass_to<0 and play!=3 and (p.position.x-line)*dir<0 and elapsed<2.15:
+  if i==qb and pass_to<0 and play!=3 and not committed:
    return tactics.pocket(self,p)
   if space(p.position)<1.62 and not spent.has("cpu"):
    spent.cpu=true
@@ -1027,7 +1027,7 @@ func move_all(dt):
 
 func collisions():
  for i in O:
-  if i==held or (state=="air" and i==pass_to) or (i==qb and play!=3 and not returning) or spent.has(i):continue
+  if i==held or i==pass_to or (i==qb and play!=3 and not returning) or spent.has(i):continue
   if held==qb and not committed and play!=3 and (i!=O[4] or elapsed>protection_time()):continue
   var b=players[i]
   for j in D:

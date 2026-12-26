@@ -34,7 +34,7 @@ func run():
      tap(KEY_SPACE)
      var sent=false
      for k in 1200:
-      if not sent and g.state=="live" and g.elapsed>.75 and play!=3:
+      if not sent and g.state=="live" and g.elapsed>(.45 if shell==3 else .75) and play!=3:
        tap(KEY_1+slot-1)
        sent=true
       if g.state=="live" and g.held!=g.qb:

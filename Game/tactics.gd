@@ -68,14 +68,7 @@ func read(g):
  # Take the sticks on a short down when the middle actually opens.
  var needed=(g.goal-q.position.x)*g.dir
  if g.elapsed>.91 and pressure>1.5 and needed<4.8 and needed>0. and best<3.65:
-  var runway=true
-  for k in g.D:
-   var d=g.players[k]
-   # A block that expires before the passer reaches it is not a runway.
-   if g.blocked.has(k) and g.spent[k]-g.elapsed>.55:continue
-   var gap=d.position+d.v*.21-q.position
-   if gap.x*g.dir>-.4 and gap.x*g.dir<needed+1.45 and absf(gap.z)<2.15:runway=false
-  if runway:
+  if runway(g,q,needed):
    scramble=true
    return
  # A defender arriving outside the passer's field of view costs a scan.
@@ -97,7 +90,23 @@ func read(g):
  next_read=g.elapsed+.045*(1.-sight)*smoothstep(.5,1.9,absf(side))+.212-.085*q.rating("Awareness")+.034*absf(side)/maxf(1.,pressure)
  window=pressure
 
+func runway(g,p,needed):
+ var horizon=clampf(needed/p.sprint_speed(),.25,.8)
+ for k in g.D:
+  var d=g.players[k]
+  if g.blocked.has(k) and g.spent[k]-g.elapsed>horizon:continue
+  # Compare the closing path, including pursuit from the side or behind.
+  var gap=d.position-p.position
+  var relative=d.v-Vector3.RIGHT*g.dir*p.sprint_speed()
+  var closest=clampf(-gap.dot(relative)/maxf(.001,relative.length_squared()),0.,horizon)
+  if (gap+relative*closest).length()<1.85:return false
+  if gap.x*g.dir>-.4 and gap.x*g.dir<needed+1.45 and absf(gap.z)<2.15:return false
+ return true
+
 func pocket(g,p):
+ if scramble and not runway(g,p,(g.goal-p.position.x)*g.dir):
+  scramble=false
+  next_read=g.elapsed
  if not scramble and g.elapsed>=next_read:read(g)
  if scramble:return g.open_lane(p)
  var backing=p.position.x*g.dir< -Grid.GOAL+1.3

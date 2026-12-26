@@ -40,6 +40,11 @@ func run():
    var carried=-1
    var row={"game":game,"seed":g.paired_seed,"team":team,"first":g.opener,"dir":angle,"speed":g.speed_index,"play":tag,"call":g.call,"down":start_down,"need":absf(g.goal-g.line)/g.Grid.Y,"pressure":-1.,"release":-1.,"wind":-1.,"target":-1,"chip":0.,"free":false,"yac":0.,"defense":g.D.duplicate(),"tackler":-1}
    var catch_x=null
+   row.nearest=99.
+   row.ahead=0
+   row.under_pressure=false
+   row.engagement={}
+   row.ran=false
    var before=g.score.duplicate()
    if not g.kick.active:g.snap()
    while g.state!="dead" and frame<3600:
@@ -48,15 +53,23 @@ func run():
     frame+=1
     if prior_tick!=null and prior_tick==g.sim_tick:continue
     if g.state=="live" and g.held==g.qb and not g.returning:
+     if g.tactics.scramble:row.ran=true
      if g.pass_to>=0 and row.wind<0.:row.wind=g.elapsed
      if g.blocked.has(g.O[4]):row.chip+=1./60.*(g.TEMPO[g.speed_index] if not "sim_tick" in g else 1.)
      for d in g.D:
       if not g.blocked.has(d) and g.players[d].position.distance_to(g.players[g.qb].position)<2. and row.pressure<0.:
        row.pressure=g.elapsed
        row.free=not links.values().has(d)
-    if attempt and catch_x==null and g.coverage.decision=="catch":catch_x=g.players[g.held].position.x
+    if attempt and catch_x==null and g.coverage.decision=="catch":
+     var pos=g.players[g.held].position
+     catch_x=pos.x
+     row.nearest=g.space(pos)
+     for id in g.D:
+      if not g.blocked.has(id) and (g.players[id].position.x-pos.x)*angle>0.:row.ahead+=1
     if g.state=="live" and not g.returning and g.held!=g.qb:carried=g.held
     for i in g.blocked:
+     if i in g.O:
+      row.engagement[i]=row.engagement.get(i,0.)+1./60.
      if i in g.O and not links.has(i):
       links[i]=g.blocked[i]
       add(i,"blocks")
@@ -67,6 +80,7 @@ func run():
     if g.state=="air" and tag in ["0","1","2"] and not attempt:
      attempt=true
      row.release=g.elapsed
+     row.under_pressure=g.space(g.players[g.qb].position)<2.
      row.target=g.pass_to
      row.depth=(g.landing.x*angle-faced)/g.Grid.Y
      row.separation=g.space(g.players[g.pass_to].position)
