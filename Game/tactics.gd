@@ -117,13 +117,19 @@ func zone(g,j,p):
  var anchor=g.point(base,half*(5.5 if deep else 3.))
  # The flat defender sinks beneath a repeatedly targeted stem.
  # Leaving the flat open gives the offense a checkdown.
- if not deep and g.scout.shade>.2 and g.scout.under()>.6 and g.scout.marked>0:
+ if not deep and g.scout.book.cross<1. and g.scout.shade>.2 and g.scout.under()>.6 and g.scout.marked>0:
   var key=g.players[g.O[g.scout.marked]]
   if key.position.z*half>1.4:
    var sink=key.position+key.v*.34
    sink.x=g.line+g.dir*clampf((sink.x-g.line)*g.dir-.48,2.8,6.4)
    sink.z*=.9
-   return g.toward((sink-p.position)*1.8)
+   # Do not vacate a flat occupied by a second visible threat.
+   var vacant=true
+   for other in g.O:
+    if other==key.num or other==g.qb or g.blocked.has(other):continue
+    var spot=g.players[other].position
+    if spot.z*half>1. and (spot.x-g.line)*g.dir<3.6:vacant=false
+   if vacant:return g.toward((sink-p.position)*1.8)
  var target=anchor
  var high=-INF
  for k in 4:

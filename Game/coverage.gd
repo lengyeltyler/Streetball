@@ -1,13 +1,19 @@
 extends RefCounted
+var style=""
 var decision=""
 var challenge=-1
 var clean=false
 var security=0.
 func reset():
+ style=""
  decision=""
  challenge=-1
  clean=false
  security=0.
+
+# Apex above the chord for a timed ballistic pass.
+func arc(g):
+ return 1.22625*g.duration*g.duration*[.78,1.,1.42][g.release_kind]
 
 # A read from the flight of a released pass. Initial tracking error fades.
 func track(g,p):
@@ -16,10 +22,10 @@ func track(g,p):
  var aim=g.landing+Vector3(sin(p.num*3.+g.launch.z),0,cos(p.num+g.launch.x))*drift
  var along=g.launch.lerp(g.landing,.69)
  var u=.69
- var high=lerpf(g.launch.y,g.height,u)+4.*u*(1.-u)*g.duration*[.86,1.48,2.07][g.release_kind]
+ var high=lerpf(g.launch.y,g.height,u)+4.*u*(1.-u)*arc(g)
  along.y=0.
  var until=g.duration*u-g.air
- if high<1.48 and until>.05 and p.position.distance_to(along)<until*p.sprint_speed()*.8+.36 and p.position.distance_to(aim)>1.6:
+ if high<1.68 and until>.05 and p.position.distance_to(along)<until*p.sprint_speed()*.8+.36 and p.position.distance_to(aim)>1.6:
   return along
  return aim
 
@@ -88,18 +94,21 @@ func cut_lane(g,prior,current):
  var length2=maxf(.000001,step.length_squared())
  for i in g.D:
   var db=g.players[i]
-  if g.blocked.has(i) or db.act!="":continue
+  var manual=not g.auto and g.control==i and db.act=="Interception" and db.age<.32
+  if g.blocked.has(i) or (db.act!="" and not manual):continue
+  if not manual and g.air<.06+.21*(1.-db.rating("Awareness")):continue
   var u=clampf((db.position-prior).dot(step)/length2,0.,1.)
   var here=prior.lerp(current,u)-db.position
-  if here.y>1.6:continue
+  if here.y>1.82 or here.y<.22:continue
   var gap=Vector2(here.x,here.z).length()
   if gap>.45:continue
   var view=db.face.dot((g.launch-db.position).normalized())
-  if view<.1:continue
-  var pick=view>.45 and gap<.31 and here.y<1.31 and db.rating("Interception")+.24*view>gap+.51
+  if view<.1 and not manual:continue
+  var reach=1.31+.38*db.rating("Jumping")
+  var pick=(manual or view>.38) and gap<.25+.18*db.rating("Interception") and here.y<=reach and db.rating("Interception")+.24*view+(.18 if manual else 0.)>gap+.46
   if not pick and gap>=.22+.25*db.rating("Coverage"):continue
   var rank=(1. if pick else 0.)+.2*view-gap
-  if rank>best:
+  if rank>best and g.Reception.reach(g,db,prior.lerp(current,u),1.)<.24:
    best=rank
    winner=db
    take=pick

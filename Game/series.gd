@@ -1,4 +1,5 @@
 extends Node3D
+const Reception=preload("res://reception.gd")
 const Grid=preload("res://grid.gd")
 var orientation=1
 var fair_requested=false
@@ -120,7 +121,9 @@ var target_bias=0.
 var catch_rotation=Quaternion.IDENTITY
 var contest_by=-1
 
+var motion_plan=[]
 func _ready():
+ for i in 10:motion_plan.append([ZERO,false,ZERO,false,1.])
  Input.use_accumulated_input=false
  rng.randomize()
  var book=JSON.parse_string(FileAccess.get_file_as_string("res://Marcus-Playbook.json"))
@@ -609,7 +612,13 @@ func guard(i):
   if not reacting:return toward(p.v)
   if play==3:return toward(p.v)
   var read=coverage.track(self,p)
-  if j==0 and lane>0 and p.position.distance_to(read)>1.48:
+  # If underneath help can arrive, the safety keeps outside leverage
+  # even when he is a few inches closer to the ball.
+  var help=false
+  if j==0 and lane==0 and rush_rank.size()>1:
+   var next_db=players[rush_rank[1]]
+   help=next_db.position.distance_to(read)<.85+maxf(0.,duration-air)*next_db.sprint_speed()
+  if j==0 and (lane>0 or help) and p.position.distance_to(read)>1.48:
    return toward(read+Vector3(3.65*dir,0,-read.z*.085)-p.position)
   # The closest chaser plays the ball. The next fits outside the catch.
   if lane==0 or p.position.distance_to(read)<1.3:return toward((read-p.position)*2.)
@@ -694,6 +703,10 @@ func guard(i):
  if call!=3 and j==3 and r.act=="Hand Off" and held==qb:
   return toward(point(1.4,mark.position.z+signf(mark.position.z)*1.1)-p.position)
  var cushion=.24 if call==2 else .87
+ # Stay above an accelerating mismatch. Use visible velocity and the
+ # defender's own closing speed, never a future waypoint.
+ var deficit=maxf(0.,mark.v.x*dir-p.sprint_speed())
+ cushion+=deficit*clampf((Grid.GOAL-mark.position.x*dir)/p.sprint_speed(),0.,1.25)
  if j==scout.marked:
   # Close underneath an observed quick stem. A double move can beat this.
   var squat=scout.under()*(1.-smoothstep(7.6,9.8,(mark.position.x-line)*dir))
@@ -727,6 +740,8 @@ func handle_pass():
  queued=-1
  pass_to=target
  release_kind=pass_kind if side==user and not auto else (2 if target==O[1] and elapsed>1. else 1)
+ if (auto or side!=user) and q.position.distance_to(players[target].position)<8. and space(q.position)<2.4:
+  release_kind=0
  q.start("Quick Pass",1.42+.58*q.rating("Throwing")+.10*(1-release_kind))
 func pass_time(r,origin):
  var q=players[qb]
@@ -758,8 +773,7 @@ func release():
   var hurry=1.-smoothstep(.76,2.44,space(q.position))
   error+=hurry*(.19+d*.034)*(1.3-.6*q.rating("Awareness"))
   landing.z+=rng.randf_range(-error,error)
-  landing.x=clampf(landing.x+rng.randf_range(-.55,.55)*error,-Grid.BACK+.45,Grid.BACK-.45)
-  landing.z=clampf(landing.z,-Grid.W+.35,Grid.W-.35)
+  landing.x+=rng.randf_range(-.55,.55)*error
   var limit=Grid.Y*(12.+24.*q.rating("Arm Strength"))*[.76,.93,1.][release_kind]
   var origin=Vector3(launch.x,0,launch.z)
   landing=origin+(landing-origin).limit_length(limit)
@@ -788,7 +802,7 @@ func secure(i):
  sounds.cue("catch")
 func catch_radius(receiver,high):
  var radius=.56+.53*receiver.rating("Catching")
- if high:radius+=.62 if receiver.num==1 else (-.76 if receiver.num==9 else -.16)
+ if high:radius*=.65+.35*receiver.rating("Jumping")
  return radius
 
 func flight(dt):
@@ -807,36 +821,34 @@ func flight(dt):
   if gap<(.64 if high else .90) and challenger.act=="Pass Swat":
    defender=contest_by
    intercepted=false
- if play!=3 and r.act!=clip and duration-air<r.moves[clip].seconds*.77:
+ if play!=3 and not high and duration-air<.205 and r.act=="":
+  var offset=landing-r.position
+  if offset.length()>1.04 and r.face.dot(offset.normalized())>.82 and r.v.dot(r.face)>2.:
+   r.start("Diving Catch",1.45)
+ if play!=3 and r.act not in [clip,"Diving Catch"] and duration-air<r.moves[clip].seconds*.77:
   r.start(clip,clampf(r.moves[clip].seconds/maxf(.13,duration-air),1.,2.25))
  var end=landing+Vector3.UP*height
- var winner=players[defender] if defender>=0 else r
- var radius=catch_radius(r,high)
- var reach=.92 if defender>=0 else radius
- if landing.distance_to(winner.position)<reach+.24:
-  var grip=winner.socket()
-  if play!=3 and defender<0:
-   grip=(r.bone("Hand.L")+r.bone("Hand.R"))*.5+r.face*.064+Vector3.UP*.032
-  if high and pass_to==1 and defender<0:grip=r.bone("Hand.R")+r.face*.066
-  if defender>=0:
-   grip=(winner.bone("Hand.R")+winner.bone("Hand.L"))*.5 if intercepted else winner.bone("Hand.R")
-  var correction=1.-smoothstep(reach,reach+.24,landing.distance_to(winner.position))
-  end=end.lerp(grip,smoothstep(.46,.98,t)*correction)
- ball.position=launch.lerp(end,t)+Vector3.UP*(4*t*(1-t)*duration*[.86,1.48,2.07][release_kind])
- if play!=3 and t>.24 and t<.78 and defender<0 and coverage.cut_lane(self,prior_ball,ball.position):return
+ var arc=coverage.arc(self)
+ ball.position=launch.lerp(end,t)+Vector3.UP*(4*t*(1-t)*arc)
+ if play!=3 and air>.075 and t<.94 and coverage.cut_lane(self,prior_ball,ball.position):return
  var line_v=end-launch
- ball.rotation=Vector3(PI*.5-atan2(line_v.y+4.*[.86,1.48,2.07][release_kind]*duration*(1.-2*t),Vector2(line_v.x,line_v.z).length()),atan2(line_v.x,line_v.z),air*22)
+ ball.rotation=Vector3(PI*.5-atan2(line_v.y+4.*arc*(1.-2*t),Vector2(line_v.x,line_v.z).length()),atan2(line_v.x,line_v.z),air*22)
+ if play!=3 and t<1 and duration-air<.14:
+  Reception.reach(self,r,end,smoothstep(0.,.14,.14-duration+air))
  if t<1:return
  if absf(landing.z)>Grid.W or absf(landing.x)>Grid.BACK:
+  coverage.decision="incomplete"
+  coverage.style="out"
   whistle("INCOMPLETE",line)
   return
- if defender>=0 and players[defender].position.distance_to(landing)>.92:
+ if defender>=0 and (blocked.has(defender) or players[defender].position.distance_to(landing)>.92 or Reception.reach(self,players[defender],end,1.)>.235):
   players[defender].act=""
   defender=-1
  if defender>=0:
   coverage.resolve(self)
   return
- if r.position.distance_to(landing)>radius:
+ if play!=3:coverage.style=Reception.classify(self,r,end)
+ if (play==3 and r.position.distance_to(landing)>catch_radius(r,false)) or coverage.style in ["overthrow","underthrow","drop"]:
   coverage.decision="incomplete"
   whistle("INCOMPLETE",line)
   return
@@ -844,6 +856,7 @@ func flight(dt):
  secure(pass_to)
  if high and held==1:note("Garage Grab")
  else:note(r.profile.name,.66)
+ if r.act=="Diving Catch":return
  if not high:
   # Tuck on the moving body rather than freezing the reach in world space.
   r.act=""
@@ -865,6 +878,11 @@ func command(p,def):
     action=0
    return
   if action==KEY_F and state=="live":engage.start(p)
+  if action==KEY_E and state=="air" and play!=3:
+   p.start("Interception",1.9)
+   p.cooldown=.51
+   action=0
+   return
   if action==KEY_E:p.start("Diving Tackle")
  elif held==control and pass_to<0 and state=="live" and p.act not in ["Get Up","Goal Line Reach","Hurdle"]:
   if action==KEY_Q:
@@ -909,7 +927,7 @@ func move_all(dt):
  engage.before(self,dt)
  plan_lanes()
  # Evaluate every assignment against the same pre-movement positions.
- var moves=[]
+ var moves=motion_plan
  for i in O+D:
   var p=players[i]
   var def=i in D
@@ -959,8 +977,14 @@ func move_all(dt):
     route_adjust=route_adjust.move_toward(nudge,dt*2.7)
     target+=route_adjust
     target.z=clampf(target.z,-Grid.W+.35,Grid.W-.35)
-   axis=toward((target-p.position)/maxf(.045,(duration-air)*p.sprint_speed()))
+   var tracking=.08+.22*(1.-p.rating("Ball Tracking"))
+   if play!=3 and air<tracking:
+    axis=route(O.find(i)-1)
+   else:
+    axis=toward((target-p.position)/maxf(.045,(duration-air)*p.sprint_speed()))
    focus=toward(launch-p.position)
+   if height>1.3 and p.v.x*dir>3. and (target.x-p.position.x)*dir>.4:
+    focus=toward(p.v+focus*1.2)
    if play==3:focus=Vector3(.7*dir,0,.7*flank)
   if i==qb and i==held and state=="live" and not committed:focus=Vector3.RIGHT*dir
   if i==qb and play==3 and held==qb:axis=Vector3(0,0,.41*flank) if state=="live" and elapsed<.28 else ZERO
@@ -984,11 +1008,16 @@ func move_all(dt):
    else:axis=p.v.normalized()*.37
   elif engage.beaten.has(i) and p.act=="":
    axis=p.v.normalized()*.31
-  moves.append([p,axis,run,focus,def,pace])
- for move in moves:
-  var p=move[0]
-  var i=p.num
-  p.advance_motion(dt,move[1],move[2],move[3],i==held and state!="air",move[4],move[5])
+  var intent=moves[i]
+  intent[0]=axis
+  intent[1]=run
+  intent[2]=focus
+  intent[3]=def
+  intent[4]=pace
+ for i in 10:
+  var p=players[i]
+  var move=moves[i]
+  p.advance_motion(dt,move[0],move[1],move[2],i==held and state!="air",move[3],move[4])
   if i!=held:
    p.position.z=clampf(p.position.z,-Grid.W+.35,Grid.W-.35)
    p.position.x=clampf(p.position.x,-Grid.BACK+.45,Grid.BACK-.45)

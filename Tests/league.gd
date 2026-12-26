@@ -38,13 +38,15 @@ func run():
    var links={}
    var lost={}
    var carried=-1
-   var row={"game":game,"seed":g.paired_seed,"team":team,"first":g.opener,"dir":angle,"speed":g.speed_index,"play":tag,"call":g.call,"down":start_down,"need":absf(g.goal-g.line)/g.Grid.Y,"pressure":-1.,"release":-1.,"wind":-1.,"target":-1,"chip":0.,"free":false,"yac":0.,"defense":g.D.duplicate()}
+   var row={"game":game,"seed":g.paired_seed,"team":team,"first":g.opener,"dir":angle,"speed":g.speed_index,"play":tag,"call":g.call,"down":start_down,"need":absf(g.goal-g.line)/g.Grid.Y,"pressure":-1.,"release":-1.,"wind":-1.,"target":-1,"chip":0.,"free":false,"yac":0.,"defense":g.D.duplicate(),"tackler":-1}
    var catch_x=null
    var before=g.score.duplicate()
    if not g.kick.active:g.snap()
    while g.state!="dead" and frame<3600:
+    var prior_tick=g.get("sim_tick")
     g._physics_process(1./60.)
     frame+=1
+    if prior_tick!=null and prior_tick==g.sim_tick:continue
     if g.state=="live" and g.held==g.qb and not g.returning:
      if g.pass_to>=0 and row.wind<0.:row.wind=g.elapsed
      if g.blocked.has(g.O[4]):row.chip+=1./60.*(g.TEMPO[g.speed_index] if not "sim_tick" in g else 1.)
@@ -105,6 +107,7 @@ func run():
     add(g.held,"rushing",net)
    if g.contact:
     var db=g.contact.defender.num
+    row.tackler=db
     add(db,"tackles")
     if net<=0 and not g.returning:add(db,"stops")
     if g.contact.helper:add(g.contact.helper.num,"assists")

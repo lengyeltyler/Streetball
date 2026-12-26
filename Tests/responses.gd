@@ -1,4 +1,12 @@
 extends "keys.gd"
+# At reduced tempo, a physics callback need not advance football.
+# All input must be applied on the first complete step (at most 2 callbacks).
+func step_input():
+ var prior=g.sim_tick
+ ticks(1)
+ if prior==g.sim_tick:ticks(1)
+ check(g.sim_tick==prior+1,"one simulation tick")
+
 func run():
  g=load("res://Series.tscn").instantiate()
  root.add_child(g)
@@ -19,19 +27,19 @@ func run():
    var p=g.players[g.qb]
    var initial=p.position
    key(KEY_W)
-   ticks(1)
+   step_input()
    check(p.position.z<initial.z,"first tick movement")
    key(KEY_SHIFT)
    ticks(7)
    var first=p.v.z
    key(KEY_W,false)
    key(KEY_S)
-   ticks(1)
+   step_input()
    check(p.v.z>first,"cut deceleration")
    key(KEY_S,false)
    key(KEY_SHIFT,false)
    tap(KEY_2)
-   ticks(1)
+   step_input()
    check(p.act=="Quick Pass","first tick throw")
    var release=1
    while g.state=="live" and release<70:
@@ -50,7 +58,7 @@ func run():
    for k in 40:
     ticks(1)
     if g.state=="live":break
-   ticks(1)
+   step_input()
    check(g.players[g.O[3]].act=="Spin Move","buffered spin")
    g.user=1-team
    g.reset_series(team)
@@ -62,7 +70,7 @@ func run():
     if g.state=="live":break
     ticks(1)
    tap(KEY_F)
-   ticks(1)
+   step_input()
    check(g.engage.reaching.has(g.control),"first tick reach")
  print("Failures ",errors)
  quit(errors)

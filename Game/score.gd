@@ -191,7 +191,7 @@ func paint_hud():
   mid("NEXT PLAY" if g.auto else "SPACE    NEXT",1118,679,22,team,290)
  else:
   var options="Tab   Switch       F   Wrap       E   Dive" if not g.blocked.has(g.control) else "F   Shed block       Tab   Switch"
-  if not offense and g.state=="air" and g.play!=3:options="Tab   Switch      F   Swat      Hold the lane for an auto pick"
+  if not offense and g.state=="air" and g.play!=3:options="Tab   Switch      F   Swat      E   Play the ball"
   if offense:options="1 – 4   Pass      B + number   Bullet      L + number   Lob" if g.held==g.qb and not g.committed and g.play!=3 and g.state!="air" else "Q   Spin       F   Stiff arm       E   Dive       Space   Hurdle"
   if g.auto:options="V   Take control       Z   Camera       Esc   Pause"
   elif g.state=="air" and offense:options="WASD   Adjust catch and run" if g.play!=3 else "WASD   Steer after the exchange"
@@ -246,7 +246,7 @@ func paint_hud():
    mid("Two drives each    /    Four downs for ten yards    /    Blue marks the snap, gold the target",640,162,18,MILK,1040)
    var columns=[
     ["OFFENSE","1 – 4    Pass before the blue line","WASD    Adjust the catch","M    Mirror before the snap","Q    Spin       F    Stiff arm","E    Dive       Space    Hurdle"],
-    ["DEFENSE","Tab    Switch players","F    Wrap or shed a block","E    Dive tackle","F    Swat near the catch","F    Jump to block a kick"]]
+    ["DEFENSE","Tab    Switch players","F    Wrap or shed a block","E    Dive or play the ball","F    Swat near the catch","F    Jump to block a kick"]]
    for k in 2:
     var cx=410+460*k
     block(cx-211,195,422,239,Color("162e42"))
