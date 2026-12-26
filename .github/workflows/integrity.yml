@@ -1,0 +1,27 @@
+name: Football smoke checks
+on:
+  push:
+    branches: [main, 'development/**']
+    paths: ['Game/**', 'Tests/**', '.github/workflows/integrity.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  football:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Godot 4.8 from the official release
+        run: |
+          set -eu
+          binary=Godot_v4.8-stable_linux.x86_64
+          base=https://github.com/godotengine/godot/releases/download/4.8-stable
+          curl -fsSL --retry 2 "$base/$binary.zip" -o "$binary.zip"
+          curl -fsSL --retry 2 "$base/SHA512-SUMS.txt" | grep " $binary.zip$" | sha512sum -c -
+          unzip -q "$binary.zip"
+          echo "GODOT=$PWD/$binary" >> "$GITHUB_ENV"
+      - run: sh Tests/smoke.sh
