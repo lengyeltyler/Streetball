@@ -18,10 +18,12 @@ func read(g):
  var best=-INF
  var pick=-1
  var pressure=4.
+ var current=INF
  var side=0.
  for i in g.D:
   if g.blocked.has(i):continue
   var d=g.players[i]
+  current=minf(current,d.position.distance_to(q.position))
   var offset=d.position+d.v*.16-q.position
   if offset.length()<pressure:
    pressure=offset.length()
@@ -69,7 +71,8 @@ func read(g):
   var runway=true
   for k in g.D:
    var d=g.players[k]
-   if g.blocked.has(k):continue
+   # A block that expires before the passer reaches it is not a runway.
+   if g.blocked.has(k) and g.spent[k]-g.elapsed>.55:continue
    var gap=d.position+d.v*.21-q.position
    if gap.x*g.dir>-.4 and gap.x*g.dir<needed+1.45 and absf(gap.z)<2.15:runway=false
   if runway:
@@ -83,7 +86,9 @@ func read(g):
   if (d.position+d.v*.16).distance_to(q.position)<pressure+.12:
    sight=maxf(sight,q.face.dot((d.position-q.position).normalized()))
  var alarm=1.50+.17*q.rating("Awareness")+.22*sight
- var must=pressure<alarm or g.elapsed>1.96
+ # Anticipation helps with footwork and a confirmed read. Switching
+ # targets still costs the passer a scan under a closing rush.
+ var must=(pressure if previous==pick else current)<alarm or g.elapsed>1.96
  if pick>=0 and (must or (pick==previous and best>lerpf(3.7,2.32,smoothstep(.68,1.68,g.elapsed)))):
   if best>1.1 or g.down==4:
    g.queued=pick

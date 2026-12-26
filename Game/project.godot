@@ -10,9 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Streetball • Summer 2003 • 8.5"
+config/name="Streetball • Summer 2003 • 8.6"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Streetball85"
+config/custom_user_dir_name="Streetball86"
 
 run/main_scene="res://Opening.tscn"
 config/features=PackedStringArray("4.8")

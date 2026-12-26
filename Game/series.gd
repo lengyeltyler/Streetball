@@ -103,6 +103,9 @@ var kick=preload("res://kicking.gd").new()
 const TEMPO=[.66,.78,1.]
 const SPEED_NAMES=["Relaxed","Game","Classic"]
 var speed_index=1
+var pending_time=0.
+var sim_tick=0
+const STEP=1./60.
 var action_left=0.
 var catch_grace=0.
 var assignments={}
@@ -161,6 +164,8 @@ func _ready():
  if OS.get_cmdline_user_args().size() and OS.get_cmdline_user_args()[0] in ["baseline","candidate","native","followup"]:add_child(preload("res://trial.gd").new())
 
 func reset_series(first_team=0):
+ pending_time=0.
+ sim_tick=0
  scout.reset()
  incoming=null
  opener=first_team
@@ -613,11 +618,14 @@ func guard(i):
   return toward(read+Vector3(dir*2.1,0,span)-p.position)
  if held!=qb or committed or rush:
   if held==qb and rush and not committed:
-   # Allow the center an eligible release before a normal rush.
-   var delay=(.22 if call==3 else .89)+.22*(1.-p.rating("Awareness"))
-   if r.act=="Hand Off":delay=minf(delay,.54)
-   if scout.book.keep>1.4 and j==4:delay-=.08
-   if elapsed<delay:return toward(point(1.32 if j==4 else 2.,0. if j==4 else 1.75*flank)-p.position)
+   # React to the snap. A shed blocker no longer sends the rusher
+   # backwards to a staging point while an artificial delay expires.
+   var reaction=.10+.22*(1.-p.rating("Awareness"))
+   if elapsed<reaction:return ZERO
+   if j==4 and call!=3 and not spent.has(Vector2i(mini(i,O[4]),maxi(i,O[4]))):
+    var center=players[O[4]]
+    if (p.position.x-center.position.x)*dir>0. and absf(p.position.z-center.position.z)<.85:
+     return toward(center.position-p.position)
   var dist=r.position.distance_to(p.position)
   var aim=r.position+r.v*minf(1.24,dist*.134)*p.rating("Pursuit")
   var rank_id=rush_rank.find(i)
@@ -900,7 +908,9 @@ func plan_lanes():
 func move_all(dt):
  engage.before(self,dt)
  plan_lanes()
- for i in 10:
+ # Evaluate every assignment against the same pre-movement positions.
+ var moves=[]
+ for i in O+D:
   var p=players[i]
   var def=i in D
   p.response=1.
@@ -915,7 +925,7 @@ func move_all(dt):
    axis=input_axis()
    run=Input.is_key_pressed(KEY_SHIFT)
    command(p,def)
-   p.response=1./TEMPO[speed_index]
+   p.response=1.
   else:
    axis=guard(i) if def else attack(i)
    if def:pace=.86+.11*p.rating("Defense")
@@ -974,7 +984,11 @@ func move_all(dt):
    else:axis=p.v.normalized()*.37
   elif engage.beaten.has(i) and p.act=="":
    axis=p.v.normalized()*.31
-  p.advance_motion(dt,axis,run,focus,i==held and state!="air",def,pace)
+  moves.append([p,axis,run,focus,def,pace])
+ for move in moves:
+  var p=move[0]
+  var i=p.num
+  p.advance_motion(dt,move[1],move[2],move[3],i==held and state!="air",move[4],move[5])
   if i!=held:
    p.position.z=clampf(p.position.z,-Grid.W+.35,Grid.W-.35)
    p.position.x=clampf(p.position.x,-Grid.BACK+.45,Grid.BACK-.45)
@@ -1159,7 +1173,15 @@ func stop_run(why):
 
 func _physics_process(dt):
  if paused or show_card>=0 or state=="final":return
- if state in ["live","air","snap","kick"]:dt*=TEMPO[speed_index]
+ # Godot supplies fixed physics callbacks. Tempo controls the number of
+ # complete football steps, never the duration of a read or a collision.
+ pending_time+=dt*(TEMPO[speed_index] if state in ["live","air","snap","kick"] else 1.)
+ while pending_time+1e-9>=STEP:
+  pending_time-=STEP
+  simulate(STEP)
+
+func simulate(dt):
+ sim_tick+=1
  clock+=dt
  ttl-=dt
  if kick.active and state in ["set","kick"]:
@@ -1198,13 +1220,17 @@ func _physics_process(dt):
      queued=-1
      players[qb].act=""
      note("Across the line  /  Run")
-   if state=="air":flight(dt)
-   elif pass_to>=0 and players[qb].age>=players[qb].event:release()
-   if state!="dead":collisions()
+   if state=="air":
+    flight(dt)
+    if state!="dead":collisions()
+   else:
+    # A queued pass still belongs to the quarterback until separation.
+    collisions()
+    if state=="live" and held==qb and pass_to>=0 and players[qb].age>=players[qb].event:release()
   "dead":
    dead+=dt
    if contact:
-    contact.step(dt*TEMPO[speed_index])
+    contact.step(dt)
     contact.recover(dt)
     var center=(contact.runner.position+contact.defender.position)*.5
     for bystander in players:
