@@ -265,9 +265,13 @@ func flight(g):
  var gap=(rusher.position.x-spot.x)*g.dir
  if not checked and x>=gap-.42:
   checked=true
-  var apex=absf(rusher.age-rusher.event)
+  # Sample the ball at entry into the rusher's reach. A punt can
+  # climb above the hands between physics ticks.
+  var entry=clampf(gap-.42,0.,x)
+  var apex=absf(rusher.age-(x-entry)/speed-rusher.event)
   var top=2.12+.55*rusher.rating("Jumping")
-  if jumped and rusher.act=="Jump" and apex<.055 and absf(g.ball.position.z-rusher.position.z)<.75 and g.ball.position.y<top:
+  if jumped and rusher.act=="Jump" and apex<.055 and absf(offset*entry*g.dir/span-rusher.position.z)<.75 and height_at(entry)<top:
+   g.ball.position=spot+Vector3(entry*g.dir,height_at(entry)-spot.y,offset*entry*g.dir/span)
    velocity=Vector3(-g.dir*2.,1.,1.)
    g.sounds.cue("block")
    decide(g,"BLOCKED PUNT" if is_punt else "BLOCKED",spot.x)

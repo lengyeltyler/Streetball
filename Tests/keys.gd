@@ -108,3 +108,11 @@ func run():
  check(g.state=="set" and g.score==[0,0],"rematch")
  print("Failures ",errors)
  quit(errors)
+
+# At reduced tempo, a physics callback need not advance football.
+# All input must be applied on the first complete step (at most 2 callbacks).
+func step_input():
+ var prior=g.sim_tick
+ ticks(1)
+ if prior==g.sim_tick:ticks(1)
+ check(g.sim_tick==prior+1,"one simulation tick")

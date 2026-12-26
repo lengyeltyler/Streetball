@@ -27,22 +27,22 @@ func run():
    ticks(59)
    tap(KEY_1+(slot+1)%4)
    tap(KEY_1+slot)
-   ticks(1)
+   step_input()
    if slot==3 and g.blocked.has(g.O[4]):
     check(g.queued==3 and g.pass_to<0,"no pass to engaged blocker")
     while g.blocked.has(g.O[4]) and g.state=="live":ticks(1)
     tap(KEY_4)
-    ticks(1)
+    step_input()
    check(g.pass_to==g.O[slot+1],"last key target %d team %d"%[slot,team])
    g.players[g.qb].position.x=g.line+g.dir*.12
-   ticks(1)
+   step_input()
    check(g.pass_to<0 and g.committed,"no throw across line")
   for k in [KEY_F,KEY_SPACE,KEY_Q,KEY_E]:
    g.new_drive()
    tap(KEY_SPACE)
    ticks(47)
    tap(k)
-   ticks(1)
+   step_input()
    check(g.players[g.qb].act in ["Spin Move","Stiff Arm","Goal Line Reach","Hurdle"],"move "+str(k))
   g.new_drive()
   g.state="live"
