@@ -40,6 +40,7 @@ func run():
    var carried=-1
    var row={"game":game,"seed":g.paired_seed,"team":team,"first":g.opener,"dir":angle,"speed":g.speed_index,"play":tag,"call":g.call,"down":start_down,"need":absf(g.goal-g.line)/g.Grid.Y,"pressure":-1.,"release":-1.,"wind":-1.,"target":-1,"chip":0.,"free":false,"yac":0.,"defense":g.D.duplicate(),"tackler":-1}
    var catch_x=null
+   row["try"]=prior>=6
    row.nearest=99.
    row.ahead=0
    row.under_pressure=false

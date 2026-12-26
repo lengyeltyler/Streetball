@@ -1,0 +1,33 @@
+team,play,defense,snaps,mean_gain_yd,attempts,catches,completion_pct,sack_pct,interception_pct,td_pct,conversion_pct,release_space_m,arrival_space_m,mean_yac_yd,mean_release_s
+Maple Street,Corner post,Man,365,7.186,285,280,98.25,21.92,0.0,11.23,66.58,2.358,5.553,5.338,1.375
+Maple Street,Corner post,Two deep,509,7.231,509,320,62.87,0.0,3.93,9.82,57.56,0.735,0.551,1.068,1.386
+Maple Street,Corner post,Press,496,6.166,358,319,89.11,27.82,0.0,10.48,58.67,1.339,3.477,3.108,1.429
+Maple Street,Corner post,Blitz,418,4.921,418,283,67.7,0.0,0.0,4.07,25.6,0.565,0.555,0.225,0.9
+Maple Street,Scissors,Man,408,8.897,398,379,95.23,2.45,0.0,10.78,55.64,4.183,2.606,3.211,1.573
+Maple Street,Scissors,Two deep,577,5.996,546,518,94.87,5.37,0.92,3.47,26.69,1.911,0.931,0.595,1.389
+Maple Street,Scissors,Press,542,14.981,542,541,99.82,0.0,0.0,31.73,71.4,3.874,2.227,8.364,1.62
+Maple Street,Scissors,Blitz,400,5.064,400,384,96.0,0.0,0.0,3.5,18.5,0.791,0.99,0.508,0.909
+Maple Street,Buttonhook,Man,406,2.648,270,141,52.22,33.5,0.0,2.22,33.25,0.611,0.521,0.265,1.334
+Maple Street,Buttonhook,Two deep,491,2.295,471,117,24.84,4.07,3.82,3.87,11.2,0.893,0.55,2.97,1.385
+Maple Street,Buttonhook,Press,503,4.241,503,318,63.22,0.0,0.2,7.95,27.04,1.418,0.771,1.971,1.408
+Maple Street,Buttonhook,Blitz,452,5.366,452,331,73.23,0.0,0.0,6.19,30.09,0.576,0.57,0.316,0.901
+Maple Street,Sweep,Man,390,4.311,0,0,,,,12.31,27.18,,,,
+Maple Street,Sweep,Two deep,429,3.967,0,0,,,,6.29,29.14,,,,
+Maple Street,Sweep,Press,506,-0.548,0,0,,,,0.0,0.0,,,,
+Maple Street,Sweep,Blitz,443,5.442,0,0,,,,12.42,39.95,,,,
+Schoolyard,Corner post,Man,264,9.846,264,249,94.32,0.0,0.0,6.82,57.2,2.798,4.276,3.023,1.59
+Schoolyard,Corner post,Two deep,370,22.581,364,338,92.86,1.62,2.75,40.81,89.19,1.203,1.417,14.761,1.277
+Schoolyard,Corner post,Press,419,7.981,355,332,93.52,15.27,0.0,6.92,54.89,2.26,3.986,2.635,1.568
+Schoolyard,Corner post,Blitz,277,13.902,277,276,99.64,0.0,0.0,16.61,45.85,0.565,0.597,6.054,1.036
+Schoolyard,Scissors,Man,288,4.599,288,286,99.31,0.0,0.0,4.51,21.18,1.866,1.005,2.512,1.405
+Schoolyard,Scissors,Two deep,444,1.121,349,136,38.97,21.4,1.15,2.7,17.57,1.376,0.968,0.46,1.32
+Schoolyard,Scissors,Press,369,2.963,368,338,91.85,0.27,0.27,2.44,11.92,1.723,1.133,1.835,1.421
+Schoolyard,Scissors,Blitz,297,8.857,295,291,98.64,0.34,0.0,16.16,36.36,2.776,3.155,8.384,1.109
+Schoolyard,Buttonhook,Man,280,-3.067,2,2,100.0,99.29,0.0,0.0,0.36,1.571,1.109,0.567,1.258
+Schoolyard,Buttonhook,Two deep,416,2.491,409,90,22.0,1.68,13.94,2.16,17.07,0.69,0.592,2.702,1.424
+Schoolyard,Buttonhook,Press,342,7.476,338,316,93.49,1.17,5.03,6.14,28.36,1.587,1.022,0.555,1.483
+Schoolyard,Buttonhook,Blitz,295,14.956,295,287,97.29,0.0,0.0,26.44,45.42,0.565,0.612,7.394,1.033
+Schoolyard,Sweep,Man,321,5.3,0,0,,,,14.02,17.76,,,,
+Schoolyard,Sweep,Two deep,357,8.838,0,0,,,,20.73,48.18,,,,
+Schoolyard,Sweep,Press,414,-0.424,0,0,,,,0.0,0.0,,,,
+Schoolyard,Sweep,Blitz,352,6.709,0,0,,,,19.03,21.31,,,,

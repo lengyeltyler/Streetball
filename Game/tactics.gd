@@ -58,6 +58,8 @@ func read(g):
   loc.x=clampf(loc.x,-Grid.BACK+.6,Grid.BACK-.6)
   var cushion=3.5
   var lane=2.
+  var shield=0.
+  var nearest=1.4
   for k in g.D:
    if g.blocked.has(k):continue
    var d=g.players[k]
@@ -66,6 +68,12 @@ func read(g):
    # A defender on the receiver's hip can turn with him. Extrapolating
    # opposite velocities through an entire route cut invents separation.
    var trail=d.position.distance_to(r.position)
+   if trail<nearest:
+    nearest=trail
+    var inside=(d.position-r.position).normalized().dot((r.position-q.position).normalized())
+    var hold=.62*r.rating("Contested Catch")+.38*r.rating("Power")
+    var settling=1.-smoothstep(1.5,4.,r.v.dot((r.position-q.position).normalized()))
+    shield=inside*hold*(1.-smoothstep(.65,1.4,trail))*settling
    if trail<1.65:
     var speed_edge=maxf(0.,r.sprint_speed()-d.sprint_speed())
     var tracking=trail+eta*speed_edge+.46*(1.-d.rating("Coverage"))
@@ -86,7 +94,11 @@ func read(g):
   value-=1.18*(1.-smoothstep(.24,1.03,lane))
   if (loc.x-g.goal)*g.dir>=0.:value+=1.1 if g.down>=3 else .37
   elif g.down==4:value-=1.
-  if cushion<.84:value-=.88
+  if cushion<.84:
+   # A receiver between the quarterback and defender can shield a
+   # short catch. Never widen the actual catch or interception radius.
+   value-=.88-shield*(1.+.35*urgency)
+  elif shield<0.:value+=shield
   if j==previous:
    value+=.12
    # Keep the eyes on a viable throw. A safer confirmed lane beats

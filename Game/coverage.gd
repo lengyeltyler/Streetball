@@ -19,7 +19,7 @@ func arc(g):
 func track(g,p):
  var lag=1.-p.rating("Awareness")
  var drift=(.22+lag*1.45)*(1.-smoothstep(.14,.79,g.air/g.duration))
- var aim=g.landing+Vector3(sin(p.num*3.+g.launch.z),0,cos(p.num+g.launch.x))*drift
+ var aim=g.landing+Vector3(g.dir*sin(p.num*3.+g.launch.z),0,cos(p.num+g.launch.x*g.dir))*drift
  var along=g.launch.lerp(g.landing,.69)
  var u=.69
  var high=lerpf(g.launch.y,g.height,u)+4.*u*(1.-u)*arc(g)
@@ -31,9 +31,13 @@ func track(g,p):
 
 # Rank reachable catch windows by body position, head start and leverage.
 func compete(g,r,high):
+ challenge=-1
+ clean=false
+ security=0.
  var best=-INF
- var remaining=g.duration-g.air
+ var remaining=maxf(0.,g.duration-g.air)
  var inside=false
+ if remaining<.075:return
  for i in g.D:
   if g.blocked.has(i) or i==g.contest_by:continue
   var p=g.players[i]
@@ -68,6 +72,13 @@ func compete(g,r,high):
  if not clean and beating<.67:return
  g.defender=challenge
  g.intercepted=(inside and security>.57) or (clean and security>.37)
+ if not g.auto and db.num==g.control and db.act=="Interception":
+  if db.age>=.32:
+   g.defender=-1
+   g.intercepted=false
+   return
+  g.intercepted=true
+  return
  db.start("Interception" if g.intercepted else "Pass Swat",1.9)
 func resolve(g):
  var db=g.players[g.defender]
@@ -123,3 +134,52 @@ func cut_lane(g,prior,current):
   g.landing=winner.position
   g.whistle("BROKEN UP",g.line)
  return true
+
+# In single-high man coverage the fourth eligible is a delayed release.
+# Protect a beaten outside defender before closing down on the seam.
+func seam_fit(g,p):
+ var c=g.players[g.O[4]]
+ if g.blocked.has(c.num) or (c.position.x-g.line)*g.dir<.25 or c.v.x*g.dir<.65:return null
+ var point=c.position+c.v*.24
+ for slot in [1,2,3]:
+  var r=g.players[g.O[slot]]
+  var db=g.players[g.D[slot]]
+  var stem=r.position+r.v*.25
+  if (stem.x-point.x)*g.dir<1.2:continue
+  var marker=db.position+db.v*.25
+  if (stem.x-marker.x)*g.dir>.52 or stem.distance_to(marker)>1.65 or g.blocked.has(db.num):return null
+ point.x=clampf(point.x+g.dir*1.05,-g.Grid.BACK+.5,g.Grid.BACK-.5)
+ return g.toward((point-p.position)*1.8)
+
+func contain(g,p,r):
+ var first=g.players[g.rush_rank[0]]
+ if not g.engage.beaten.has(first.num) and first.position.distance_to(r.position)>1.75 and first.act!="Diving Tackle":return null
+ var gap=r.position-p.position
+ var eta=g.tactics.intercept_time(gap,r.v,p.sprint_speed()*g.pace_for(p))
+ var meet=r.position+r.v*clampf(eta,.15,.75)
+ var ahead=(p.position.x-r.position.x)*g.dir
+ meet.x=r.position.x+g.dir*clampf((meet.x-r.position.x)*g.dir+.42,.55,ahead-.42)
+ meet.z=clampf(meet.z,-g.Grid.W+.3,g.Grid.W-.3)
+ return g.toward(meet-p.position)
+
+# Choose leverage once per down. Separate random stream from the offensive
+# dial and ball accuracy. Redialing never gives the defense a new look.
+var shade=0.
+var cushion=0.
+var edge=0.
+func align(seed_value,drive,snap):
+ var choices=RandomNumberGenerator.new()
+ choices.seed=hash([seed_value,drive,snap])
+ shade=choices.randf_range(-.48,.48)
+ cushion=choices.randf_range(-.38,.48)
+ edge=choices.randf_range(-.45,.75)
+
+func front(g,slot):
+ if slot in [1,2]:
+  var outside=(1. if slot==2 else -1.)*g.flank
+  var depth=cushion*(.5 if g.call==2 else 1.)
+  return Vector3(depth*g.dir,0.,outside*shade)
+ if slot==3:
+  if g.call==3:return Vector3(maxf(-.2,edge*.45)*g.dir,0.,edge*g.flank)
+  return Vector3(.4*cushion*g.dir,0.,-shade*g.flank)
+ return Vector3.ZERO

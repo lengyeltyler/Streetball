@@ -9,7 +9,8 @@ func run():
  for p in g.players:original.append(p.stats)
  var mirrored={}
  var opportunities=[0,0]
- for variant in ["base","passer","center","defense","equal","qb_stats","rush"]:
+ var varied=[0,0]
+ for variant in ["base","passer","center","defense","equal","qb_stats","rush","front1","front2","front3","front4"]:
   for team in 2:
    for mirror in [-1,1]:
     for concept in 3:
@@ -17,7 +18,14 @@ func run():
       g.orientation=mirror
       g.speed_index=2
       g.paired_seed=47001+concept*4+shell
+      if variant.begins_with("front"):g.paired_seed+=100*int(variant[-1])
       g.reset_series(team)
+      # Keep the original 336 fixed alignments as personnel controls,
+      # then verify four independent families of natural pre-snap looks.
+      if not variant.begins_with("front"):
+       g.coverage.edge=0.
+       g.coverage.shade=0.
+       g.coverage.cushion=0.
       g.O=g.OFF[team].duplicate()
       g.D=g.DEF[1-team].duplicate()
       if variant=="passer":
@@ -67,7 +75,9 @@ func run():
        print("ASYMMETRY ",pair," ",mirrored[pair]," ",fate)
        errors+=1
       if variant=="base" and g.result.begins_with("SACK"):opportunities[team]+=1
+      if variant.begins_with("front") and g.result.begins_with("SACK"):varied[team]+=1
       print("POCKET ",JSON.stringify([variant,team,mirror,concept,shell,pressure,wind,g.elapsed,chip,min_gap,g.state,g.result,free]))
  for team in 2:check(opportunities[team]>0 and opportunities[team]<24,"open and protected pockets")
+ for team in 2:check(varied[team]>0 and varied[team]<96,"sacks and releases across seeded fronts")
  print("Failures ",errors)
  quit(errors)

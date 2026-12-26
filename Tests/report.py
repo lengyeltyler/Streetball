@@ -113,7 +113,7 @@ for i,name in enumerate(names):
     players.append(dict(team=teams[i//5],athlete=name,throws=summary[i//5]["throws"] if i in (2,7) else 0,
                         opportunities=len(t)+c["carries"],targets=len(t),catches=c["rec"],runs=c["carries"],
                         mean_depth_yd=avg(r["depth"] for r in t),release_space_m=avg(r["separation"] for r in t),
-                        contested_catches=sum(r["type"]=="contested" for r in t),yac_yd=round(sum(r["yac"] for r in t),1),
+                        contested_catches=sum(caught(r) and r.get("nearest",99.)<.82 for r in t),yac_yd=round(sum(r["yac"] for r in t),1),
                         receiving_yd=round(c["receiving"],1),rushing_yd=round(c["rushing"],1),td=c["td"],
                         blocks=c["blocks"],defensive_snaps=sum(i in r["defense"] and r["play"] in plays for r in rows),
                         tackles=c["tackles"],assists=c["assists"],interceptions=c["picks"],misses=c["misses"]))

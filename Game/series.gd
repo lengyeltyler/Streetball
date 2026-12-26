@@ -90,7 +90,6 @@ var recap=[]
 var show_card=-1
 var start_ball=ZERO
 var committed=false
-var check_contest=false
 var defender=-1
 var intercepted=false
 var ik=preload("res://contact.gd").new()
@@ -215,6 +214,7 @@ func set_play(redial=false):
  tactics.reset()
  scout.align(side)
  coverage.reset()
+ if not redial:coverage.align(paired_seed if paired_seed>=0 else rng.seed,drive,recap.size())
  pressure_level=0.
  route_adjust=ZERO
  target_bias=0.
@@ -270,6 +270,7 @@ func set_play(redial=false):
    var p=players[(O if k==0 else D)[j]]
    var spot=point(v[0],v[1]*flank*(1.38 if absf(v[1])>3. else 1.))
    if k==1 and not returning:
+    spot+=coverage.front(self,j)
     if j==0:
      spot.z+=scout.side_bias*.87
      spot.x+=dir*(.73*smoothstep(1.,2.6,scout.book.deep)-.68*smoothstep(1.,2.6,scout.book.keep))
@@ -649,6 +650,11 @@ func guard(i):
   var aim=r.position+r.v*lead_time
   aim.z=clampf(aim.z,-Grid.W+.2,Grid.W-.2)
   var rank_id=rush_rank.find(i)
+  if held!=qb and rank_id==1 and dist>2.45 and (p.position.x-r.position.x)*dir>1.:
+   # Keep inside leverage on the second wave. A turning runner can
+   # otherwise pull both nearest defenders past the same shoulder.
+   var over=coverage.contain(self,p,r)
+   if over!=null:return over
   if held!=qb and rank_id==1 and dist>2.45 and (p.position.x-r.position.x)*dir>.55 and absf(r.v.z)>2.6:
    var edge=r.position+Vector3(dir*clampf(r.v.x*dir*.4+.9,.95,3.4),0.,r.v.z*.35+signf(r.v.z)*.42)
    edge.z=clampf(edge.z,-Grid.W+.35,Grid.W-.35)
@@ -692,6 +698,8 @@ func guard(i):
     target=deepest.lerp((center+target)*.5,.34)
    target.x=clampf(target.x+dir*1.04,-Grid.BACK+.45,Grid.BACK-.45)
    return toward((target-p.position)*1.8)
+  var carry=coverage.seam_fit(self,p)
+  if carry!=null:return carry
   var deepest=2.2
   var vertical=0.
   for receiver in O.slice(1):
@@ -800,7 +808,6 @@ func release():
   if tactics.thrown_away:scout.see(0,0.,0.,false,false,false)
   else:scout.see(O.find(pass_to),(landing.x-line)*dir,landing.z,false,false,r.position.z*landing.z<0. or r.v.z*signf(r.position.z)<-2.)
   if q.v.length()>2.4 and qb==2 or (d>7 and space(landing)<1.6):height=1.54
- check_contest=false
  defender=-1
  intercepted=false
  air=0.
@@ -833,9 +840,10 @@ func flight(dt):
  var high=height>1.3
  var clip="Jump Catch" if high else "Chest Catch"
  var prior_ball=ball.position
- if not check_contest and duration-air<.188 and air>.085:
-  check_contest=true
-  if play!=3:coverage.compete(self,r,high)
+ if play!=3 and defender<0 and duration-air<.188 and air>.085:
+  # An early miss cannot reserve the catch point. Stop once someone
+  # commits. Final reach and possession still resolve at arrival.
+  coverage.compete(self,r,high)
  if contest_by>=0 and duration-air<.245 and defender<0:
   var challenger=players[contest_by]
   var gap=(challenger.position+challenger.v*(duration-air)*.52).distance_to(landing)
@@ -846,7 +854,11 @@ func flight(dt):
   var offset=landing-r.position
   if offset.length()>1.04 and r.face.dot(offset.normalized())>.82 and r.v.dot(r.face)>2. and offset.length()>r.v.length()*(duration-air)+.52:
    r.start("Diving Catch",1.45)
- if play!=3 and not tactics.thrown_away and r.act not in [clip,"Diving Catch"] and duration-air<r.moves[clip].seconds*.77:
+ # Plant before takeoff if current momentum would carry the receiver
+ # beyond the ball. Airborne acceleration remains limited by the rig.
+ var left=duration-air
+ var plant=high and left>r.moves[clip].seconds/2.25 and (r.position+r.v*left).distance_to(landing)>.26
+ if play!=3 and not tactics.thrown_away and not plant and r.act not in [clip,"Diving Catch"] and left<r.moves[clip].seconds*.77:
   r.start(clip,clampf(r.moves[clip].seconds/maxf(.13,duration-air),1.,2.25))
  var end=landing+Vector3.UP*height
  var arc=coverage.arc(self)
@@ -986,7 +998,7 @@ func move_all(dt):
     p.cooldown=.94
   if def and held==qb and state=="live" and not committed and not blocked.has(i) and not human and (axis.length()<.9 or (call==1 and i!=D[4])):focus=(players[qb].position-p.position).normalized()
   if blocked.has(i):axis=ZERO
-  if state=="air" and i==defender:
+  if state=="air" and i==defender and not human:
    axis=toward((landing-p.position)*1.4)
    focus=toward(launch-p.position)
   if state=="air" and i==pass_to and not tactics.thrown_away:

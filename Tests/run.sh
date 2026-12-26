@@ -14,7 +14,7 @@ run_case() {
   cat "$log"
   if [ "$code" -ne 0 ] || grep -Eq 'SCRIPT ERROR|^FAIL( |ED)|^Failures [1-9]' "$log"; then exit 1; fi
 }
-for test in rules83 inputs83 special83 edge83 reads86 pressure integrity angles windows matrix ballskills reads responses matchups blocking pursuit assist recovery counter pocket abuse repeat contact_lab drives keyboard; do
+for test in rules83 inputs83 special83 edge83 reads86 pressure help plant integrity angles windows matrix ballskills reads responses matchups blocking pursuit assist recovery counter pocket abuse repeat contact_lab drives keyboard; do
   echo "Testing $test"
   run_case "$test"
 done
