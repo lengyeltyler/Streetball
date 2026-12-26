@@ -68,8 +68,8 @@ splits, summary, explosive = [], [], []
 for team in range(2):
     group = [r for r in rows if r["team"]==team]
     totals = stats(group)
-    assert totals["throws"] == sum(g[4][team]["attempt"] for g in games.values())
-    assert totals["catches"] == sum(g[4][team]["complete"] for g in games.values())
+    assert totals["throws"] == sum(g[4][team].get("attempt",0) for g in games.values())
+    assert totals["catches"] == sum(g[4][team].get("complete",0) for g in games.values())
     scores = [g[1] for g in games.values()]
     summary.append(dict(team=teams[team], wins=sum(s[team]>s[1-team] for s in scores),
                         points=avg(s[team] for s in scores), **totals))
