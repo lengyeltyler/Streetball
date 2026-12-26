@@ -46,7 +46,7 @@ func begin(r,p,dive):
  duration=.055*trailing+(.54 if diving else .68)-impact*.09
  if not r.profile.is_empty():duration+=.12+clampf((mass_r-mass_p)*.11,-.06,.07)
  dive_start=clampf(p.age,.25,.64)
- wrap_start=clampf(p.age,.4,.72)
+ wrap_start=.32 if not r.profile.is_empty() else clampf(p.age,.4,.72)
  for a in [r,p]:
   initial_lifts.append(a.rig.position.y)
   initial_tucks.append(a.stride.tuck)
@@ -79,14 +79,14 @@ func step(dt):
  var slide=momentum*((exp(-5.*previous)-exp(-5.*time))/5.)
  var squad=not runner.profile.is_empty()
  var size=(runner.rig.scale.x+defender.rig.scale.x)*.5
- var gap=lerpf(initial_gap,(.855 if squad else .805)*size,smoothstep(.20,.67,u))
+ var gap=lerpf(initial_gap,(.76 if squad else .805)*size,smoothstep(.20,.67,u))
  if squad:
   var brace=smoothstep(.0,.19,u)*(1.-smoothstep(.22,.52,u))
-  gap=lerpf(gap,maxf(gap,.74*size),brace)
+  gap=lerpf(gap,clampf(gap,.54*size,.6*size),brace)
  var midpoint=(runner.position+defender.position)*.5+slide
  var roll=smoothstep(.09,.90,u)
  var axis=normal.rotated(Vector3.UP,normal.signed_angle_to(tangent,Vector3.UP)*.10*roll)
- if squad:axis=axis.rotated(Vector3.UP,.15*signf(normal.cross(tangent).y)*smoothstep(.04,.42,u))
+ if squad:axis=axis.rotated(Vector3.UP,.32*signf(normal.cross(tangent).y)*smoothstep(.04,.42,u))
  if squad:
   axis=axis.rotated(Vector3.UP,(.21*side_load+.29*trailing*signf(normal.cross(tangent).y))*roll)
   gap+=.07*absf(side_load)*smoothstep(.15,.58,u)
@@ -129,6 +129,10 @@ func step(dt):
  # brace. Solve at the elbow so neither arm segment changes length.
  if squad:
   var settle=sin(PI*smoothstep(.13,.96,u))
+  var plant=smoothstep(0.,.14,u)*(1.-smoothstep(.22,.58,u))
+  var outside=signf(normal.cross(tangent).y)
+  runner.posture.pivot(runner.sk,"Chest",Vector3(-.14,.12*outside,.15*outside)*plant)
+  defender.posture.pivot(defender.sk,"Chest",Vector3(-.22,.15*outside,-.26*outside)*plant)
   runner.posture.pivot(runner.sk,"Chest",Vector3(-.10*trailing,.08*side_load,-.19*side_load)*settle)
   defender.posture.pivot(defender.sk,"Chest",Vector3(-.075,.12*side_load,.09*side_load)*settle)
  protect_ball(u)
@@ -136,11 +140,11 @@ func step(dt):
  clear_ground(defender)
  # Reach for the two sides of the waist, not the center of the pelvis.
  var sk=defender.sk
- var waist=sk.global_transform.affine_inverse()*runner.bone("Hips")
+ var waist=sk.global_transform.affine_inverse()*(runner.bone("Hips").lerp(runner.bone("Chest"),.18) if squad else runner.bone("Hips"))
  for side in [".L",".R"]:
   var sign_side=1. if side==".L" else -1.
   var goal=waist+Vector3(sign_side*.202*(runner.profile.width if squad else 1.),.045,-.09)
-  var blend=smoothstep(.01,.25,u)*(1.-smoothstep(.65,.96,u))
+  var blend=smoothstep(.0,.13,u)*(1.-smoothstep(.64,.9,u)) if squad else smoothstep(.01,.25,u)*(1.-smoothstep(.65,.96,u))
   reach_arm(sk,side,goal,Vector3(sign_side*.32,-.16,-.04),blend)
 
 func protect_ball(u):
@@ -224,3 +228,14 @@ func clear_ground(a):
   s.set_bone_global_pose(leg[0],Transform3D(first*thigh.basis,thigh.origin))
   s.set_bone_global_pose(leg[1],Transform3D(second*shin.basis,knee))
   s.set_bone_global_pose(leg[2],Transform3D(foot.basis,target))
+
+# Allow the bodies to settle before the two recovery clips start. The player
+# can still skip the aftermath with Space. No movement changes the ruled spot.
+var rest=0.
+func recover(dt):
+ if time<duration:return
+ rest+=dt
+ for a in [defender,runner]:
+  if a.act!="Down" or rest<.10+(.09 if a==runner else 0.)+.09*(1.-a.rating("Recovery")):continue
+  a.dive_grip=a.socket()-(a.bone("Hand.R")+a.face*.09+Vector3.UP*.04)
+  a.start("Get Up",1.02+.43*a.rating("Recovery"))

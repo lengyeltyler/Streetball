@@ -1,5 +1,6 @@
 extends Node
 var g
+var saved=false
 var elapsed=0.
 var last=0
 var timings=[]
@@ -12,11 +13,16 @@ var spikes={}
 var longest=0.
 var events=[]
 var samples=[]
-var where="" 
+var where=""
 func _ready():
  g=get_parent()
  mode=OS.get_cmdline_user_args()[0]
  directory=ProjectSettings.globalize_path("res://../Verification/")
+ DirAccess.make_dir_recursive_absolute(directory)
+ if mode=="native":
+  get_window().content_scale_mode=Window.CONTENT_SCALE_MODE_VIEWPORT
+  get_window().content_scale_size=Vector2i(1920,1080)
+  g.hud.scale=Vector2.ONE*1.5
  g.rng.seed=2003
  g.auto=true
  g.paired_seed=8200
@@ -24,7 +30,10 @@ func _ready():
  print("TRIAL ",mode," ",OS.get_processor_name())
 func _process(dt):
  elapsed+=dt
- if mode=="native" and elapsed<1.:get_viewport().scaling_3d_scale=1920./get_viewport().get_texture().get_size().x
+ if mode=="native" and elapsed>12. and not saved:
+  saved=true
+  get_viewport().get_texture().get_image().save_png(directory+"viewport.png")
+  last=0
  var t=Time.get_ticks_usec()
  if elapsed>2. and last:
   timings.append((t-last)*.001)
@@ -35,8 +44,9 @@ func _process(dt):
   samples.append([timings.back(),physics,frame_ms,draw,g.profile_us,g.hud.draw_us,g.sounds.audio_us])
   if timings.back()>25.:
    events.append(str(elapsed," ",g.state," ",g.result," ",samples.back()," ",OS.get_static_memory_usage()," ",Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)))
-  g.profile_us=0
-  g.sounds.audio_us=0
+ g.profile_us=0
+ g.sounds.audio_us=0
+ g.hud.draw_us=0
   if timings.back()>longest:
    longest=timings.back()
    where=str(g.state," ",g.elapsed," ",g.result)
@@ -48,7 +58,7 @@ func _process(dt):
   print("COMPLETED ",count," ",elapsed," ",g.score," ",g.recap.size())
   g.paired_seed+=1
   g.reset_series((count+1)%2)
- if (elapsed>182. and count>=2) or elapsed>362. or (mode=="followup" and elapsed>52.):
+ if (elapsed>182. and count>=2) or elapsed>362. or (mode=="native" and elapsed>200.) or (mode=="followup" and elapsed>52.):
   var f=FileAccess.open(directory+mode+".txt",FileAccess.WRITE)
   f.store_line(str(OS.get_processor_name()," ",RenderingServer.get_video_adapter_name()," ",get_window().size," viewport ",get_viewport().get_texture().get_size()," scale ",get_viewport().scaling_3d_scale))
   f.store_line(str("samples ",timings.size()," fps ",timings.size()*1000./timings.reduce(func(a,b):return a+b)," games ",count," plays in progress ",g.recap.size()))
