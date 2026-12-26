@@ -215,7 +215,7 @@ func set_play(redial=false):
  engage.contacts.clear()
  scout.align(side)
  coverage.reset()
- if not redial:coverage.align(paired_seed if paired_seed>=0 else rng.seed,drive,recap.size())
+ if not redial:coverage.align(paired_seed if paired_seed>=0 else rng.state,drive,recap.size())
  pressure_level=0.
  route_adjust=ZERO
  target_bias=0.

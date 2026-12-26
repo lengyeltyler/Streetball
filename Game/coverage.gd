@@ -175,6 +175,10 @@ func align(seed_value,drive,snap):
  edge=choices.randf_range(-.45,.75)
 
 func front(g,slot):
+ # The nose can line up head-on or shade a shoulder. This changes
+ # approach and first contact, never a post-snap timer or rating.
+ if slot==4:
+  return Vector3(maxf(-.085,cushion*.70)*g.dir,0.,edge*.85*g.flank)
  if slot in [1,2]:
   var outside=(1. if slot==2 else -1.)*g.flank
   var depth=cushion*(.5 if g.call==2 else 1.)
