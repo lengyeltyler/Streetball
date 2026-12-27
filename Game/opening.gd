@@ -1,6 +1,7 @@
 extends "res://series.gd"
 
 var profile_us=0
+var capture=null
 var lobby=false
 var slot=0
 var porch_time=0.
@@ -53,6 +54,7 @@ func _physics_process(dt):
   var t=Time.get_ticks_usec()
   super(dt)
   profile_us+=Time.get_ticks_usec()-t
+  if capture:capture.step(self)
   return
  porch_time+=dt
  players[slot+5*user].advance_motion(dt,ZERO,false,ZERO,false,false,1.)
@@ -61,7 +63,20 @@ func _physics_process(dt):
 func _unhandled_key_input(e):
  if not e.pressed or e.echo:return
  if not lobby:
+  if e.keycode==KEY_F9 and DisplayServer.get_name()!="headless":
+   if capture:
+    capture.finish(self)
+    capture=null
+   elif state!="final":
+    capture=preload("res://viewport_capture.gd").new()
+    if not capture.begin(self):
+     capture=null
+     note("Recording unavailable")
+   return
   if e.keycode==KEY_H and (paused or state=="final") and poster!=null:
+   if capture:
+    capture.finish(self)
+    capture=null
    open_lobby()
   else:super(e)
   return

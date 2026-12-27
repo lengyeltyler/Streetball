@@ -11,10 +11,10 @@ func run():
  g.sounds.sound_on=false
  g.auto=true
  for game in range(int(args[0]),int(args[1])):
-  g.paired_seed=(int(args[2]) if args.size()>2 and args[2].is_valid_int() else 8200)+game/4
+  g.paired_seed=(int(args[2]) if args.size()>2 and args[2].is_valid_int() else 8200)+(game if args.has("unique") else game/4)
   g.speed_index=(game/4)%3
   g.orientation=1 if game%4<2 else -1
-  g.close_view=game%2==1
+  g.close_view=(game/4)%2==1 if args.has("unique") else game%2==1
   g.reset_series(game%2)
   athletes.clear()
   for i in 10:athletes.append({})
@@ -38,7 +38,7 @@ func run():
    var links={}
    var lost={}
    var carried=-1
-   var row={"game":game,"seed":g.paired_seed,"team":team,"first":g.opener,"dir":angle,"speed":g.speed_index,"play":tag,"call":g.call,"down":start_down,"need":absf(g.goal-g.line)/g.Grid.Y,"pressure":-1.,"release":-1.,"wind":-1.,"target":-1,"chip":0.,"free":false,"yac":0.,"defense":g.D.duplicate(),"tackler":-1}
+   var row={"game":game,"seed":g.paired_seed,"team":team,"first":g.opener,"dir":angle,"speed":g.speed_index,"close_view":g.close_view,"play":tag,"call":g.call,"down":start_down,"need":absf(g.goal-g.line)/g.Grid.Y,"pressure":-1.,"release":-1.,"wind":-1.,"target":-1,"chip":0.,"free":false,"yac":0.,"defense":g.D.duplicate(),"tackler":-1}
    var catch_x=null
    row["try"]=prior>=6
    row.nearest=99.

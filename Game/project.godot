@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Streetball • Summer 2003 • 8.6"
+config/name="Streetball • Summer 2003 • 8.6.5 RC"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Streetball86"
 

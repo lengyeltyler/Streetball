@@ -1,0 +1,23 @@
+team,variant,dropbacks,sacks,air,mean_chip
+Maple Street,base,24,2,22,0.467
+Schoolyard,base,24,4,20,0.783
+Maple Street,passer,24,4,20,0.467
+Schoolyard,passer,24,6,18,0.782
+Maple Street,center,24,10,14,0.792
+Schoolyard,center,24,8,16,0.45
+Maple Street,defense,24,12,12,0.45
+Schoolyard,defense,24,4,20,0.797
+Maple Street,equal,24,12,12,0.567
+Schoolyard,equal,24,12,12,0.567
+Maple Street,qb_stats,24,6,18,0.467
+Schoolyard,qb_stats,24,4,20,0.782
+Maple Street,rush,24,4,20,0.45
+Schoolyard,rush,24,8,16,0.797
+Maple Street,front1,24,8,16,0.467
+Schoolyard,front1,24,8,16,0.778
+Maple Street,front2,24,12,12,0.467
+Schoolyard,front2,24,10,14,0.776
+Maple Street,front3,24,4,20,0.467
+Schoolyard,front3,24,6,18,0.783
+Maple Street,front4,24,8,16,0.467
+Schoolyard,front4,24,6,18,0.783

@@ -29,3 +29,11 @@ The pre-fix leverage suite failed 160 checks. A wrap could apply a break impulse
 The same 5,060 recovery samples reduced worst tucked-wrist separation from 0.608 to 0.158 m and worst one-frame step from 0.216 to 0.130 m. All 50 opposing pairs, 100 wraps and dives, 100 assisted fixtures, 100 boundary cases and 700 trajectory cases passed their geometry checks. A rendered side angle can still obscure the ball behind a defender. No claim of collision-free meshes. In the spin fixture the early break became a wrap. At the 30, 60, 90, 120 and uncapped render settings all 20 outcome comparisons matched. This capture pass also included other local work and does not measure performance.
 
 On 64 matched sweeps per side, Schoolyard breaks changed from ten to eight and long scores from six to three. Successful spin ages shifted from 67–300 ms to 233–283 ms. Maple breaks moved from 29 to 31, long scores from five to seven, and all but two of those scores followed breaks. No global reduction is implied. In the 24-game sample 20 of Elijah’s 25 breaks and 23 of Tommy’s 35 ended in another tackle. See 863-Contacts for per-contact counts. Empty denominators mean no sample.
+
+## 8.6.4 • Hardware and startup
+
+A noncanonical runtime root reproduced the shader-directory failure even with a pre-existing folder. Resolving the physical root restored the write and read probe. This corrected a launcher and benchmark path issue. The new diagnostics distinguish startup, process, rendering, post-draw and rematch cost. [Performance.md](Performance.md) preserves failed gates, diagnostics and the revised candidate repeat.
+
+## 8.6.5 • Integration
+
+A first 500 games exposed severe formation-specific costs. A fresh reviewer independently reproduced two automatic touchdown strategies. The normal Mac launcher exposed a regulation scoreboard and snap attribution bug. Corrections were separated into scoreboard, front and repeat-response commits. Read [the review](Review.md) for rejected approaches, the current blocker and the scope of each test. A second 500-game sample used different seeds. [Balance.md](Balance.md) reports it separately from the first. The working candidate is preserved for further correction.

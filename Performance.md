@@ -1,4 +1,21 @@
-# Frame pacing • 8.6.4
+# Final rendered trials • 8.6.5
+
+**Release blocked.** Both 215-second trials used the revised gameplay, normal speed, wide camera, real audio and a fixed 1920 × 1080 viewport. The fresh runtime ran uncapped first, then normal VSync. Each process discarded six seconds of startup for the timing gate. No league workers, gameplay recording or headless test jobs ran during these measurements. Window focus varied. Record all intervals because the display was not controlled exclusively.
+
+| Profile | Frames | FPS | p95 ms | p99 ms | Peak ms | >50 ms | Static Δ MiB | Complete games |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| uncapped | 10058 | 46.78 | 31.915 | 37.895 | 664.542 | 42 | 3.404 | 2 |
+| normal | 13938 | 64.83 | 25.52 | 27.501 | 265.773 | 14 | 2.781 | 2 |
+
+- Uncapped logged 0 stalls with focus and 42 without. In 38 the longest interval spanned pre-draw to post-draw. The worst interval went from dead to set with 368.88 ms between draw signals, 295.47 ms from post-draw to process, 90.52 ms of football callbacks across 8 ticks, and 0.00 ms in sound cues. These costs overlap.
+- Normal logged 14 stalls with focus and 0 without. In 14 the longest interval spanned pre-draw to post-draw. The worst interval went from live to dead with 254.45 ms between draw signals, 11.26 ms from post-draw to process, 7.77 ms of football callbacks across 8 ticks, and 0.08 ms in sound cues. These costs overlap.
+
+[Device and startup results](Evidence/RCRendering.csv) · [Per-game and event windows](Evidence/RCWindows.csv) · [Outliers including startup](Evidence/RCStalls.csv)
+
+The uncapped peak occurred without focus 8.48 seconds after sampling began, during a transition from the whistle to the next formation. Eight physics updates ran in that interval. Catch-up work can be a consequence as well as a contributor. No engine shader-directory warning returned. There is no proof of persistent binary cache hits or a causal GPU trace. The earlier checkpoint and these runs differ in gameplay, host conditions and order. Do not infer a speedup or regression caused by a single code change from the difference alone.
+
+## Earlier checkpoint • 8.6.4
+
 
 **Hold the release.** Both extended trials failed. No resolution, animation quality or speed reductions were made. See [reproduction instructions](Tests/BENCHMARK.md), [all profiles](Evidence/Rendering.csv), [event windows](Evidence/Windows.csv) and [every interval over 50 ms](Evidence/Stalls.csv), including startup.
 

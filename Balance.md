@@ -1,74 +1,61 @@
-# 8.6 candidate field report
+# Can the 8.6.5 candidate ship?
 
-## Decision
+**Hold.** Maple won 254 of 500 games with 5.484 points per game. Schoolyard won 246 with 5.524. This close result conceals coverage failures, late throwing decisions, and a repeatable short-pass exploit. There were 132 games beyond regulation.
 
-Keep this build in development. The release race, zero in-flight interceptions and the original four-play exploit are reproducibly improved. The CPU now shows a different set of predictable failures. A win split of 268–232 hides them.
+## Samples
 
-The final sample contains **500 completed games, 13,389 plays and 135 overtime games**. It uses seeds 972801–972925 with four arrangements per seed, alternating opening possession, orientation and camera and rotating the three paces by group. The four games sharing a seed are correlated. Use these counts as observed outcomes, not independent trials. The test calls production Godot physics and poses every player, advances immediately after whistles and skips wall-clock presentation delays. No gameplay script was substituted.
+The two new groups are disjoint. [Before review](Evidence/BeforeReview/Teams.csv) used 4186302–4186801 and finished 13,779 plays. The [revised candidate](Teams.csv) used 7136501–7137000 and finished 12,587. The first group was already running when independent review exposed the repeat exploit. Only the second evaluates the changes to defensive alignment and pressure calls. Neither group was reused to tune the revised code.
 
-The separate first 500 games used seeds 867401–867525 before the rematch, pursuit and dive refinements. They produced 262–238 wins, 399 and 505 sacks, and 45 in-flight picks. The final figures below exclude those games. The historical 8.5 replay used its original modified statistical harness. [Engineering review](Engineering.md) explains the difference.
+Each group uses 500 distinct game seeds. Each side opened 250 times and played 250 games in each direction. Each four-game group advances the tempo and alternates camera. Individual plays on a drive share opponents, field position and adaptation. They are correlated. Paired experiments elsewhere in this project repeat seeds and cannot be pooled as new independent games. The [archived 8.6 comparison](Evidence/Original/Balance.md) has 125 four-game seed families. The 8.5 historical survey skipped some pose and blocking work. Call mix and play counts differ. Use these as descriptive comparisons.
 
-## Team outcomes
+## The price of a throw
 
-| Measure | Maple 8.5 | Maple 8.6 | Schoolyard 8.5 | Schoolyard 8.6 |
+Team order in each pair is Maple Street then Schoolyard. Rates use actual attempts for completions and called pass plays for sacks. A scramble still counts as a called pass. A completed throwaway counts as a passing attempt with no target.
+
+| Measure | 8.5 | Original 8.6 | Before review | Candidate |
 |---|---:|---:|---:|---:|
-| Wins | 265 | 268 | 235 | 232 |
-| Points per game | 8.21 | 8.84 | 8.15 | 8.43 |
-| Passing plays | 5,697 | 5,567 | 5,153 | 4,061 |
-| Throws | 5,697 | 5,152 | 5,069 | 3,604 |
-| Completions | 3,657 | 3,931 | 3,880 | 2,941 |
-| Completion rate | 64.19% | 76.30% | 76.54% | 81.60% |
-| Sacks | 0 | 415 | 84 | 456 |
-| Sacks per pass play | 0% | 7.45% | 1.63% | 11.23% |
-| Pressured | 32.70% | 91.56% | 30.29% | 58.68% |
-| Pressure converted to sacks | 0% | 8.14% | 5.38% | 19.14% |
-| First pressure, seconds | 1.366 | 1.139 | 1.374 | 1.234 |
-| Release, seconds | 1.458 | 1.308 | 1.408 | 1.341 |
-| Center engagement, seconds | 0.466 | 0.467 | 0.761 | 0.782 |
-| Interceptions thrown | 21 | 44 | 34 | 89 |
-| In-flight interceptions thrown | 0 | 7 | 0 | 31 |
-| Passing TD of 25+ yards | 30 | 117 | 123 | 235 |
-| Rushing TD of 25+ yards | 3 | 19 | 90 | 121 |
+| Wins | 265 / 235 | 268 / 232 | 350 / 150 | 254 / 246 |
+| Points per game | 8.21 / 8.15 | 8.84 / 8.43 | 7.94 / 5.17 | 5.48 / 5.52 |
+| Pass calls | 5,697 / 5,153 | 5,567 / 4,061 | 5,211 / 4,799 | 4,649 / 4,536 |
+| Completions, % | 64.19 / 76.54 | 76.30 / 81.60 | 72.39 / 77.17 | 67.07 / 72.55 |
+| Sacks | 0 / 84 | 415 / 456 | 498 / 1,149 | 981 / 985 |
+| Sacks, % | 0 / 1.63 | 7.45 / 11.23 | 9.56 / 23.94 | 21.10 / 21.72 |
+| In-flight interceptions thrown | 0 / 0 | 7 / 31 | 8 / 47 | 10 / 90 |
+| Long pass TD | 30 / 123 | 117 / 235 | 40 / 35 | 46 / 41 |
+| Long rush TD | 3 / 90 | 19 / 121 | 92 / 97 | 72 / 79 |
 
-Pressure means an unblocked defender sampled within two meters during live pre-release possession. It measures proximity, not a certain hit. Times begin at snap reception. Means condition on the event occurring. Center engagement counts pre-release engaged frames on plays with such frames. Total recorded engagement per participating blocker on passing plays averaged 0.478 and 0.712 seconds, including later blocking. First pressure came from a defender with no earlier block recorded on 1,270 Maple and 870 Schoolyard dropbacks. These figures do not measure every unblocked route to the quarterback.
+Benny identified 887 viable openings, made 801 run reads and crossed the line 607 times. Aisha's counts were 722, 580 and 553. The QBs returned to throw after a run read 49 and 22 times. Two actual discards came from Benny and none from Aisha. A valid discard scenario is covered in Tests/pressure.gd. Opportunities and reads are per dropback. They are not independent decisions on every tick.
 
-## Pocket risks
+Of the 981 Maple sacks, 951 were in windup, seven followed run reads without a windup and 23 had neither event. Schoolyard had 946, zero and 39 respectively. The collision check remains ahead of release. Maple Buttonhook against Man alone took 224 sacks in 299 calls, 223 in windup, all by Cooper. Schoolyard Scissors against Press took 193 in 365, all in windup, all by Tommy. An average time to the first projected threat of 0.703 s in those 193 plays precedes the mean whistle at 1.710 s. A whistle includes the tackle. It is not a contact timestamp. Instrument the interval between commitment, the last feasible release and first physical contact before retuning the model. See [decision timing](Decisions.csv).
 
-All 871 recorded sacks followed the start of a throw. Cooper recorded all 415 against Benny. Tommy recorded 455 against Aisha and Benny recorded one. The direction splits were 214 positive and 201 negative for Benny and 220 positive and 236 negative for Aisha. A separate tackle during windup in Aisha's end zone was scored as a safety in game 180. It is excluded from both the sack and rush columns. This accounts for the extra Schoolyard dropback.
+## What the defense concedes
 
-The CPU never entered its scramble state in the final sample. Neither passer crossed the line as a runner. The isolated drill proves that a closing rusher can reopen reads. It cannot establish how often that decision should occur. Further work should trace which condition prevents entry and whether early pressure leaves a realistic time to escape.
+| Offense | Defense | 8.6 sack % | Candidate sack % | 8.6 completion % | Candidate completion % | Threat % | First threat s | Release s |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Maple Street | Man | 19.17 | 40.67 | 83.95 | 73.59 | 88.82 | 0.841 | 1.366 |
+| Maple Street | Two deep | 3.23 | 10.27 | 62.58 | 77.0 | 85.07 | 0.936 | 1.253 |
+| Maple Street | Press | 8.96 | 31.11 | 83.96 | 60.11 | 83.61 | 0.763 | 1.428 |
+| Maple Street | Blitz | 0.00 | 10.44 | 78.58 | 53.45 | 97.72 | 0.498 | 0.906 |
+| Schoolyard | Man | 33.41 | 37.97 | 96.93 | 59.61 | 89.58 | 1.25 | 1.675 |
+| Schoolyard | Two deep | 8.78 | 1.51 | 50.27 | 61.97 | 65.76 | 1.274 | 1.302 |
+| Schoolyard | Press | 6.11 | 26.34 | 92.93 | 83.58 | 83.3 | 1.065 | 1.664 |
+| Schoolyard | Blitz | 0.12 | 29.57 | 98.50 | 90.92 | 91.33 | 0.534 | 1.028 |
 
-Man accounted for 226 and 278 sacks, Press 138 and 69, Two deep 51 and 108, and Blitz zero and one. Blitz put a defender within two meters on every dropback yet Schoolyard completed 854 of 867 throws against it. The additional rusher removes an underneath defender, and the passer makes a quick read. The next review should pair pressure arrival with the uncovered route, throw angle and arrival time of secondary help.
+[Formations](Formations.csv) uses a projected contact within 0.65 seconds. [Team totals](Teams.csv) preserve the original unblocked two-meter proximity measure. Threat times are conditional on seeing one. Release times exclude sacks. The two measures are deliberately different. Full [offense × defense](Matchups.csv) and [situational splits](Splits.csv) include all calls, both directions, opening possession, camera, game speed, downs and distances. Conversion is a first down or TD per ordinary snap, excluding two-point attempts.
 
-## Receiving and scoring
+Blitz produced 501 sacks on 2,432 calls versus one on 2,139 previously. Schoolyard still targeted its back on 650 of 683 blitz throws. Scissors against Blitz completed 395 of 396 attempts but gained 2.28 yards per snap and converted just 9.74%. Buttonhook against Press completed 228 of 229, averaged 8.81 yards per snap and remains more dangerous. Man and Press punish some calls so often that a blanket conclusion about formation strength would mislead.
 
-Of 8,756 attempts, 6,872 were caught. The defense recorded 38 interceptions and 38 deflections in transit, 93 contested and two clean interceptions at arrival, 1,299 other swats and ten dropped picks. The remaining 404 incompletions were classified as 400 underthrows, one overthrow and three drops. The skew warrants a trajectory audit, especially for cross-field errors. No receiver drop quota is used.
+## Who benefits
 
-The catch classifier recorded 3,038 open, 3,679 contested, 83 diving, 68 over-the-shoulder and four reaching catches. There were no CPU sideline classifications. The completion rates for Scissors on Maple Street (96.61%) and Corner post on Schoolyard (94.84%) deserve further investigation. There is no basis for treating the catch model as calibrated.
+Read [every athlete](Utilization.csv), [catch difficulty by depth](Receiving.csv) and [primary contact outcomes](Contacts.csv) together. A target or carry counts as a touch opportunity. QB throws, block initiations, tackles, assists and returns have their own columns or reports.
 
-| Athlete | Targets | Catches | Runs | TD | Blocks | Tackles | Assists | INT |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Marcus Reed | 2,501 | 1,703 | 0 | 137 | 2,673 | 1,126 | 19 | 51 |
-| Sarah Collins | 791 | 392 | 0 | 54 | 3,397 | 1,184 | 4 | 2 |
-| Benny Brooks | 0 | 0 | 0 | 0 | 99 | 767 | 39 | 7 |
-| Tommy Walsh | 29 | 29 | 1,768 | 142 | 769 | 457 | 0 | 23 |
-| Diego Ramirez | 1,831 | 1,807 | 0 | 314 | 7,340 | 739 | 103 | 6 |
-| Riley Parker | 1,923 | 1,333 | 0 | 229 | 2,021 | 1,923 | 42 | 37 |
-| Cooper Mills | 28 | 21 | 0 | 2 | 1,906 | 443 | 9 | 0 |
-| Aisha Bell | 0 | 0 | 0 | 2 | 96 | 660 | 36 | 6 |
-| Elijah Hayes | 1,269 | 1,223 | 1,444 | 386 | 483 | 1,156 | 25 | 0 |
-| Kim Nguyen | 384 | 364 | 0 | 30 | 5,523 | 1,426 | 21 | 1 |
+- Marcus secured 1,074 of 1,791 targets and generated 1,733 YAC. Sarah's 610 catches included 605 with a defender inside 0.82 m at the sample point. She produced just 57 YAC. Separation is a proxy for contest difficulty.
+- Tommy caught 194 of 198, including 192 of 194 at five yards or less. His 2.62 m mean catch clearance and only ten closely defended catches explain why this is a high-percentage sample. The remaining four outcomes were defensive plays. Diego went from 1,807 of 1,831 to 175 of 214. The center remains an eligible outlet and initiated 5,950 blocks.
+- Riley caught 871 of 1,445. Cooper had 20 targets, 13 catches, 12 closely defended receptions and two scores. He initiated 1,689 blocks and made 986 tackles. His passing-game role remains narrow. Kim caught 144 of 193, initiated 5,933 blocks and scored four times. She caught 70 of 71 short passes. Elijah caught 1,147 of 1,340, ran 1,331 times and supplied 4,343 YAC.
+- Riley and Elijah combined for 248 of Schoolyard's 373 TDs. Aisha accounted for 119 and Benny for 76 on Maple. There are no participation quotas. TD counts include returns. Two-point conversions are separate.
 
-TD includes returns. Blocks count plays with an engagement credited to the player. The linked utilization table adds throws, average depth, release separation, contested receptions, yardage, defensive scrimmage snaps and missed engagements. Opportunities there mean targets plus carries. Quarterback passing volume is listed separately. All five players defend each scrimmage snap against their team.
+## Explosive plays and physical contact
 
-Tommy's 29 targets averaged 1.37 yards behind the line. His perfect completion rate persists in a small, selected set. Diego became the dominant Maple outlet with 1,807 catches on 1,831 targets and 96 long receiving touchdowns. Sarah's 392 catches and Marcus's 1,703 reflect tighter release spacing than Diego's. Cooper contributes as a blocker and the primary rusher but fell from 963 to just 28 targets. Kim remained an active center and short outlet. Riley and Elijah scored 615 of Schoolyard's 649 touchdowns including returns, up from 533 of 593. The game needs better route and pursuit decisions before adding personality-driven target preferences.
+[Long touchdowns](Explosives.csv) require at least 25 yards. Scrimmage totals were 118 and 120. The close counts hide different mechanisms. Seven of Maple's 46 long receiving TDs followed a broken tackle against 33 of Schoolyard's 41. The corresponding rushing figures were 47/72 and 66/79. Seventeen long passing scores for Maple and two for Schoolyard had no unblocked defender ahead at the catch. That snapshot cannot identify intent or prove a missed assignment. Returns add 12 and 33 long punt TDs plus 17 and two long interception TDs.
 
-## Long gains
-
-Schoolyard's long scoring advantage dropped from 213–33 to 356–136. The ratio narrowed from 6.45 to 2.62 while the absolute gap increased from 180 to 220. Both offenses generated more long scores. Mean YAC on long passing scores was 34.95 yards for Maple and 38.62 for Schoolyard. Three Maple and 71 Schoolyard long passing scores had no unblocked opponent ahead at reception. A recorded break occurred on 15 and 167 long passing scores and on 14 and 121 long rushing scores. The proximity and break indicators overlap. They do not prove that a particular defender missed an assignment or took a bad angle.
-
-Long punt and interception returns are separate. Maple scored one and six, Schoolyard six and 22. In 8.5 the corresponding counts were two and one, seven and two. The data cannot reliably assign every long score to an individual coverage error.
-
-[Teams](Teams.csv) · [Players](Utilization.csv) · [Long scores](Explosives.csv) · [Offense, defense, direction, opener, down, distance and speed](Splits.csv)
-
-Splits exclude kicks and use the offense at the snap. Direction +1 attacks increasing field X. Distance bands are at most three, over three through seven and over seven yards. Return scores belong to the returning team in the separate long-score table. The last table's deep-help indicator only applies to completed passes. Blank rates have no denominator.
+Tommy broke 457 of 1,786 valid primary contacts and Elijah 585 of 3,064. Another defender or a recovered one subsequently finished 361 and 443 of those plays respectively. A break no longer guarantees an open field. A large return disparity and 90 Schoolyard lane picks thrown versus ten for Maple deserve specific review. The sample contains 115 lane swats. Of 32 ordinary incompletions, 17 were classified short, four long, nine dropped and two out. Three dives and 95 over-shoulder catches occurred. Sideline catches remain unverified in this run.

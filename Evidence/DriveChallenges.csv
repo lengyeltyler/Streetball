@@ -1,0 +1,19 @@
+stage,team,strategy,drives,TD,snaps,throws,catches
+first review,Maple Street,center,3,3,8,7,7
+first review,Schoolyard,outside,3,3,10,9,9
+front only,Maple Street,center,3,1,16,11,11
+front only,Schoolyard,outside,3,3,17,13,13
+rejected persistent blitz,Maple Street,center,3,0,14,2,2
+rejected persistent blitz,Schoolyard,outside,3,0,14,2,2
+candidate,Maple Street,center,12,3,56,21,21
+candidate,Schoolyard,outside,12,3,68,25,25
+candidate,Maple Street,quick-hook,12,9,69,55,55
+candidate,Schoolyard,quick-post,12,12,133,119,99
+candidate,Schoolyard,alternate,12,6,63,34,33
+candidate uneven timing,Maple Street,center,24,4,112,38,36
+candidate uneven timing,Schoolyard,outside,24,1,127,46,40
+rejected inside leverage,Maple Street,center,12,3,56,21,21
+rejected inside leverage,Schoolyard,outside,12,3,68,25,25
+rejected inside leverage,Maple Street,quick-hook,12,7,37,30,25
+rejected inside leverage,Schoolyard,quick-post,12,10,65,55,48
+rejected inside leverage,Schoolyard,alternate,12,6,63,34,33

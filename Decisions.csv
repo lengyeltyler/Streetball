@@ -1,0 +1,25 @@
+team,call,play,dropbacks,sacks,windup_sacks,run_read_sacks,other_sacks,time_to_sack_s,first_threat_on_sack_s,throwaways,returned_to_pass,by_defender
+Maple Street,Man,Corner post,264,49,49,0,0,1.456,0.957,0,0,Cooper Mills 49
+Maple Street,Man,Scissors,305,80,79,0,1,1.403,0.69,0,3,Cooper Mills 80
+Maple Street,Man,Buttonhook,299,224,223,0,1,1.486,0.95,0,0,Cooper Mills 224
+Maple Street,Two deep,Corner post,498,67,66,1,0,1.393,0.915,0,4,Cooper Mills 67
+Maple Street,Two deep,Scissors,487,33,33,0,0,1.427,0.943,0,8,Cooper Mills 33
+Maple Street,Two deep,Buttonhook,515,54,54,0,0,1.448,0.962,0,1,Cooper Mills 54
+Maple Street,Press,Corner post,393,43,42,0,1,1.466,0.966,0,0,Cooper Mills 43
+Maple Street,Press,Scissors,382,63,63,0,0,1.542,0.477,2,30,Cooper Mills 63
+Maple Street,Press,Buttonhook,366,249,230,0,19,1.491,0.942,0,0,Cooper Mills 249
+Maple Street,Blitz,Corner post,372,35,33,2,0,1.11,0.514,0,1,Aisha Bell 35
+Maple Street,Blitz,Scissors,399,28,28,0,0,1.06,0.507,0,0,Aisha Bell 28
+Maple Street,Blitz,Buttonhook,369,56,51,4,1,1.173,0.513,0,2,Aisha Bell 56
+Schoolyard,Man,Corner post,273,57,57,0,0,1.751,1.273,0,0,Tommy Walsh 57
+Schoolyard,Man,Scissors,281,137,131,0,6,1.781,1.277,0,1,Tommy Walsh 137
+Schoolyard,Man,Buttonhook,252,112,112,0,0,1.769,1.281,0,0,Tommy Walsh 112
+Schoolyard,Two deep,Corner post,447,5,5,0,0,1.77,1.303,0,3,Tommy Walsh 5
+Schoolyard,Two deep,Scissors,463,9,9,0,0,1.743,1.278,0,7,Tommy Walsh 9
+Schoolyard,Two deep,Buttonhook,480,7,7,0,0,1.755,1.288,0,9,Tommy Walsh 7
+Schoolyard,Press,Corner post,369,66,66,0,0,1.757,1.277,0,0,Tommy Walsh 66
+Schoolyard,Press,Scissors,365,193,193,0,0,1.71,0.703,0,1,Tommy Walsh 193
+Schoolyard,Press,Buttonhook,314,17,17,0,0,1.76,1.288,0,0,Tommy Walsh 17
+Schoolyard,Blitz,Corner post,393,195,162,0,33,1.358,0.529,0,0,Benny Brooks 195
+Schoolyard,Blitz,Scissors,450,1,1,0,0,1.033,0.533,0,0,Benny Brooks 1
+Schoolyard,Blitz,Buttonhook,449,186,186,0,0,1.151,0.522,0,1,Benny Brooks 186

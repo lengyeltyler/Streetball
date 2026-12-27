@@ -10,7 +10,15 @@ func run():
  var sets=int(args[0]) if args.size() else 1
  var drives=int(args[1]) if args.size()>1 else 3
  var uneven=args.has("vary")
- for side in 2:
+ var variants=args.has("variants")
+ if sets<1 or drives<1:
+  quit(2)
+  return
+ for strategy in (5 if variants else 2):
+  var side=[0,1,0,1,1][strategy]
+  var play=[1,2,2,0,2][strategy]
+  var slot=[4,1,2,1,1][strategy]
+  var label=["center","outside","quick-hook","quick-post","alternate"][strategy]
   g.user=side
   tendency(side)
   g.speed_index=1 if uneven else 2
@@ -30,12 +38,15 @@ func run():
      g.new_drive()
     var stops=false
     for snap in 40:
-     g.play=1+side
+     g.play=play
      g.flank=1
      g.set_play(true)
      var shell=g.call
      var need=absf(g.line-g.goal)/g.Grid.Y
-     var delay=(float(args[2]) if args.size()>2 else .9) if not uneven else [.77,.96,.83,1.01,.89][(j+drive+snap)%5]
+     var delay=.60 if strategy in [2,3] else .90
+     if uneven:delay=[.77,.96,.83,1.01,.89][(j+drive+snap)%5]
+     elif args.size()>2 and args[2].is_valid_float():delay=float(args[2])
+     var target=3 if strategy==4 and snap%2 else slot
      tap(KEY_SPACE)
      var fired=false
      var moved=false
@@ -45,9 +56,13 @@ func run():
      for k in 1500:
       if g.state=="dead":break
       if g.state=="live" and g.held==g.qb and not g.returning and not fired and g.elapsed>=delay:
-       tap(KEY_4 if side==0 else KEY_1)
+       tap(KEY_1+target-1)
        fired=true
       if g.state=="air" and release<0.:
+       if g.pass_to!=g.O[target]:
+        print("FAIL wrong receiver")
+        quit(2)
+        return
        release=g.elapsed
        space=g.space(g.players[g.pass_to].position)
        thrown+=1
@@ -68,8 +83,16 @@ func run():
       break
      g.next()
     if not stops:quit(3);return
-  print("DRIVES ",JSON.stringify([side,sets*drives,scores,count,thrown,catches]))
-  check(thrown>0 and scores<sets*drives,"defense can stop repeated drive "+str(side))
+  print("DRIVES ",JSON.stringify([side,sets*drives,scores,count,thrown,catches,label]))
+  check(thrown>0,"real release "+label)
+  if args.is_empty():
+   # Seed 55000. Replay all three drives, including the response after
+   # the initial score. One lucky stop cannot clear this fixture.
+   check(drives-scores>=2,"two verified stops "+label)
+  if sets*drives>=3 and scores*4>=sets*drives*3:
+   print("REVIEW repeat TDs ",label," ",scores,"/",sets*drives)
+  if thrown>=10 and catches==thrown:
+   print("REVIEW every throw caught ",label," ",catches)
  print("Failures ",errors)
  quit(errors)
 

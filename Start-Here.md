@@ -1,4 +1,4 @@
-# Streetball 8.6   /   Summer 2003
+# Streetball 8.6.5 RC   /   Summer 2003
 
 ## First game
 
@@ -108,4 +108,6 @@ This is a local single-player game. The full field is for matches. Marcus’s or
 
 ## Watch and compare
 
-The Desktop copy includes Media/Streetball-8.5-vs-8.6.mp4. The left and right views start with the same calls and seeds. When one play ends early, its last frame holds. The extended runs are excerpted at nine seconds. See RELEASE.md for known limitations.
+The Desktop candidate includes Media/Candidate-Gameplay.mp4 and two slow-motion contact reels. [Review.md](Review.md) distinguishes the earlier playtest and comparison builds. See [RELEASE.md](RELEASE.md) for known problems.
+
+Use **Fn + F9** during a game to start or stop optional local recording. Look for REC in the game title. This records only the game viewport and play labels in a new Verification/Field folder. The file sequence stops at the final score or 4,500 images. It uses disk space and slows rendering. Leave it off for performance measurements.

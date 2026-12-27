@@ -80,7 +80,7 @@ for team in range(2):
     for field, key in [
         ("play",lambda r:plays[r["play"]]), ("call",lambda r:calls[r["call"]]),
         ("direction",lambda r:r["dir"]), ("opener",lambda r:teams[r["first"]]),
-        ("tempo",lambda r:r["speed"]), ("down",lambda r:r["down"]),
+        ("tempo",lambda r:r["speed"]), ("camera",lambda r:("close" if r["close_view"] else "wide") if "close_view" in r else "unrecorded"), ("down",lambda r:r["down"]),
         ("down and yards",lambda r:str(r["down"])+(" / <=3" if r["need"]<=3 else " / 3-7" if r["need"]<=7 else " / >7"))]:
         for value in sorted(set(map(key,scrim))):
             splits.append(dict(team=teams[team], dimension=field,value=value,

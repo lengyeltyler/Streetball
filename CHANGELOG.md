@@ -1,6 +1,14 @@
 # Version history
 
-## 8.6 · Development candidate
+## 8.6.5 · Internal stabilization candidate
+
+- 8.6.1 separates proximity from predicted contact. The passer can roll, find a running lane, return to a read or discard legally.
+- 8.6.2 tracks eligible centers, plants receivers before high catches, updates the timing for defenders and gives the second tackler an inside pursuit angle.
+- 8.6.3 resolves one primary contest per hit. Grip, recovery, leverage and secondary contact have new tests.
+- 8.6.4 validates rig and card imports, uses canonical runtime paths and measures frame intervals around draw callbacks. Extended timing gates remain open.
+- 8.6.5 adds unique validation schedules, drive exploits, rematch checks, optional viewport recording and corrected snap and return accounting. Initial fronts now vary by shoulder. The defense can recognize repeated late throws. Faster variations still defeat it.
+
+## 8.6 · Original development candidate
 
 - A fixed 60 Hz football clock, shared pre-movement reads and contact priority on the release tick replace variable integration across paces.
 - Quarterbacks reassess closing lanes and expiring blocks. Targeted centers remain eligible. Kick blocks sample flight at reach entry.
@@ -32,6 +40,7 @@ First preserved Git baseline. Established the neighborhood dimensions after four
 
 ## Roadmap
 
-1. Review CPU scramble scarcity, center checkdowns and free pressure. Retest human counters before adding personality logic.
-2. Test presentation timing with a GPU trace on M2 and M4, including longer games, display refresh changes and cold starts.
-3. Improve ball visibility in traffic, measure head and forearm surfaces during recovery, and test close-view readability with first-time players.
+1. Reproduce short outside and alternating attacks on full drives, then test coverage handoffs and early swat opportunities against counters.
+2. Separate viable windup time from arrival of pressure, especially Buttonhook versus Man and Scissors versus Press. Audit lane-pick concentration, punts and scoring returns.
+3. Trace recurring frame stalls at the system level and repeat both rendering orders in a quiet session. Verify memory through longer rematches.
+4. Retest ball visibility, independent keyboard feel and the full holdout before personality work.
